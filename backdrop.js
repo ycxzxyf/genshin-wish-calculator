@@ -3,58 +3,20 @@
 
   function initBackdrop(canvas) {
     if (!canvas) return;
-    var ctx = canvas.getContext('2d');
+    var ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) return;
 
-    var reduceMotion = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var width = 0;
     var height = 0;
     var dpr = 1;
-    var clouds = [];
-    var motes = [];
-    var rafId = null;
+    var resizeTimer = null;
 
-    function buildScene() {
-      var cloudCount = Math.min(26, Math.max(12, Math.floor(width / 75)));
-      clouds = [];
-      for (var i = 0; i < cloudCount; i++) {
-        clouds.push({
-          x: Math.random() * (width + 400) - 200,
-          y: height * (0.08 + Math.random() * 0.85),
-          rx: 95 + Math.random() * 190,
-          ry: 36 + Math.random() * 68,
-          alpha: 0.14 + Math.random() * 0.24,
-          speed: 3 + Math.random() * 6
-        });
-      }
-
-      var moteCount = Math.min(54, Math.max(24, Math.floor((width * height) / 36000)));
-      motes = [];
-      for (var j = 0; j < moteCount; j++) {
-        motes.push({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          r: 1.2 + Math.random() * 2.4,
-          alpha: 0.22 + Math.random() * 0.45,
-          phase: Math.random() * Math.PI * 2,
-          speed: 0.5 + Math.random() * 0.9,
-          drift: 4 + Math.random() * 9,
-          isGold: j % 3 !== 0
-        });
-      }
-    }
-
-    function resize() {
-      dpr = Math.min(2, root.devicePixelRatio || 1);
-      width = root.innerWidth || 1280;
-      height = root.innerHeight || 800;
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      canvas.style.width = width + 'px';
-      canvas.style.height = height + 'px';
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      buildScene();
-      draw(0);
+    function seededRand(seed) {
+      var s = seed >>> 0;
+      return function () {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
     }
 
     function drawFourPointStar(x, y, r, color) {
@@ -72,8 +34,8 @@
       ctx.fill();
     }
 
-    function draw(time) {
-      var t = time * 0.001;
+    function drawStaticSky() {
+      var rand = seededRand(20240905);
 
       // Luminous Teyvat Cerulean Blue-White Sky Gradient
       var sky = ctx.createLinearGradient(0, 0, 0, height);
@@ -101,20 +63,25 @@
       ctx.fillRect(0, 0, width, height);
 
       // Soft painted cumulus cloud puffs
-      for (var i = 0; i < clouds.length; i++) {
-        var cl = clouds[i];
-        var cx = reduceMotion ? cl.x : (((cl.x + t * cl.speed) % (width + 440)) - 220);
-        var grad = ctx.createRadialGradient(cx, cl.y, cl.ry * 0.15, cx, cl.y, cl.rx);
-        grad.addColorStop(0, 'rgba(255, 255, 255, ' + cl.alpha.toFixed(3) + ')');
-        grad.addColorStop(0.55, 'rgba(244, 249, 255, ' + (cl.alpha * 0.65).toFixed(3) + ')');
+      var cloudCount = Math.min(24, Math.max(12, Math.floor(width / 80)));
+      for (var i = 0; i < cloudCount; i++) {
+        var cx = rand() * (width + 240) - 120;
+        var cy = height * (0.08 + rand() * 0.85);
+        var rx = 95 + rand() * 190;
+        var ry = 36 + rand() * 68;
+        var alpha = 0.14 + rand() * 0.24;
+
+        var grad = ctx.createRadialGradient(cx, cy, ry * 0.15, cx, cy, rx);
+        grad.addColorStop(0, 'rgba(255, 255, 255, ' + alpha.toFixed(3) + ')');
+        grad.addColorStop(0.55, 'rgba(244, 249, 255, ' + (alpha * 0.65).toFixed(3) + ')');
         grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
         ctx.save();
-        ctx.translate(cx, cl.y);
-        ctx.scale(1, cl.ry / cl.rx);
-        ctx.translate(-cx, -cl.y);
+        ctx.translate(cx, cy);
+        ctx.scale(1, ry / rx);
+        ctx.translate(-cx, -cy);
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.arc(cx, cl.y, cl.rx, 0, Math.PI * 2);
+        ctx.arc(cx, cy, rx, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
@@ -150,32 +117,45 @@
       ctx.fillText('GENSHIN IMPACT 5.0+ · INTERTWINED FATE · CELESTIA', 110, 130);
       ctx.restore();
 
-      // Tiny golden & white 4-point wish motes
-      for (var j = 0; j < motes.length; j++) {
-        var m = motes[j];
-        var my = reduceMotion ? m.y : ((m.y - t * m.drift + height) % height);
-        var pulse = reduceMotion ? 1 : (0.55 + 0.45 * Math.sin(t * m.speed + m.phase));
-        var col = m.isGold
-          ? 'rgba(235, 195, 108, ' + (m.alpha * pulse).toFixed(3) + ')'
-          : 'rgba(255, 255, 255, ' + (m.alpha * pulse).toFixed(3) + ')';
-        drawFourPointStar(m.x, my, m.r * 2.1, col);
+      // Golden & white 4-point wish sparkles
+      var moteCount = Math.min(54, Math.max(24, Math.floor((width * height) / 36000)));
+      for (var j = 0; j < moteCount; j++) {
+        var mx = rand() * width;
+        var my = rand() * height;
+        var mr = 1.2 + rand() * 2.4;
+        var ma = 0.26 + rand() * 0.42;
+        var isGold = j % 3 !== 0;
+        var col = isGold
+          ? 'rgba(235, 195, 108, ' + ma.toFixed(3) + ')'
+          : 'rgba(255, 255, 255, ' + ma.toFixed(3) + ')';
+        drawFourPointStar(mx, my, mr * 2.1, col);
       }
     }
 
-    function loop(now) {
-      draw(now);
-      rafId = root.requestAnimationFrame(loop);
+    function resize() {
+      dpr = Math.min(1.5, root.devicePixelRatio || 1);
+      width = root.innerWidth || 1280;
+      height = root.innerHeight || 800;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = width + 'px';
+      canvas.style.height = height + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawStaticSky();
+    }
+
+    function onResize() {
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(resize, 150);
     }
 
     resize();
-    root.addEventListener('resize', resize);
-    if (!reduceMotion) {
-      rafId = root.requestAnimationFrame(loop);
-    }
+    root.addEventListener('resize', onResize);
+
     return {
       destroy: function () {
-        if (rafId) root.cancelAnimationFrame(rafId);
-        root.removeEventListener('resize', resize);
+        if (resizeTimer) clearTimeout(resizeTimer);
+        root.removeEventListener('resize', onResize);
       }
     };
   }

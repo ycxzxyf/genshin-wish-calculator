@@ -120,6 +120,8 @@
   var resetTimer = null;
   var cdfTableOpen = false;
   var refTablesCache = {};
+  var lastRefRenderKey = '';
+  var inputRafId = null;
 
   function $(id) { return document.getElementById(id); }
   function getCopy() { return I18N[state.lang] || I18N.zh; }
@@ -759,9 +761,10 @@
     var hitRect = svg.querySelector('#cdfHitRect');
     var hLine = svg.querySelector('#cdfHoverLine');
     var hDot = svg.querySelector('#cdfHoverDot');
+    var cachedRect = null;
 
     function handleMove(clientX) {
-      var rect = svg.getBoundingClientRect();
+      var rect = cachedRect || (cachedRect = svg.getBoundingClientRect());
       var relX = ((clientX - rect.left) / rect.width) * W;
       var frac = Math.max(0, Math.min(1, (relX - padL) / plotW));
       var n = Math.round(frac * maxX);
@@ -781,11 +784,14 @@
       tooltip.innerHTML = '<strong>' + (p * 100).toFixed(2) + '%</strong> · ' + n + (state.lang === 'en' ? ' pulls' : ' 抽') + ' · ' + (n * 160).toLocaleString() + (state.lang === 'en' ? ' Primos' : ' 原石');
     }
 
+    hitRect.addEventListener('mouseenter', function () { cachedRect = svg.getBoundingClientRect(); });
+    hitRect.addEventListener('touchstart', function () { cachedRect = svg.getBoundingClientRect(); }, { passive: true });
     hitRect.addEventListener('mousemove', function (e) { handleMove(e.clientX); });
     hitRect.addEventListener('touchmove', function (e) {
       if (e.touches && e.touches[0]) handleMove(e.touches[0].clientX);
     }, { passive: true });
     hitRect.addEventListener('mouseleave', function () {
+      cachedRect = null;
       hLine.style.display = 'none';
       hDot.style.display = 'none';
       tooltip.style.display = 'none';
@@ -920,7 +926,11 @@
     box.innerHTML = html;
   }
 
-  function renderReferenceTables() {
+  function renderReferenceTables(force) {
+    var key = state.model + '|' + state.lang + '|' + state.refTab + '|' + state.refCompM + '|' + state.refCharCr;
+    if (!force && key === lastRefRenderKey) return;
+    lastRefRenderKey = key;
+
     var c = getCopy();
     var mKey = state.model;
     if (!refTablesCache[mKey]) {
@@ -1079,12 +1089,20 @@
     }, !!isFirst);
   }
 
+  function scheduleRecalc() {
+    if (inputRafId) return;
+    inputRafId = root.requestAnimationFrame(function () {
+      inputRafId = null;
+      readStateFromForm();
+      recalculate(false);
+    });
+  }
+
   // Event bindings
   $('wishForm').addEventListener('input', function (e) {
     if (e.target.id === 'charPityRange') $('charPityInput').value = e.target.value;
     if (e.target.id === 'weaponPityRange') $('weaponPityInput').value = e.target.value;
-    readStateFromForm();
-    recalculate(false);
+    scheduleRecalc();
   });
 
   $('wishForm').addEventListener('change', function () {
