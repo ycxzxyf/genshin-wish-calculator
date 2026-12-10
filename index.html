@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>原神祈愿概率计算器 · 5.0+ 捕获明光与武器池</title>
   <meta name="description" content="原神 5.0+ 精确祈愿概率计算器：支持捕获明光计数器模型、武器池 1 命定值与双 UP 动态规划最优策略、星辉回收、未来原石规划与概率分位速查表。" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="shortcut icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -244,7 +246,6 @@
 
           <div class="field-row" style="margin-top:8px;">
             <span class="field-label inline-icon-label"><svg class="gi-icon-sm" aria-hidden="true"><use href="#icon-radiance" /></svg><span id="uiCrLabel">捕获明光计数器</span></span>
-            <button type="button" class="link-btn" id="crGuideToggleBtn">怎么判断我的计数器？</button>
           </div>
           <div class="seg-group cr-pills" role="radiogroup" aria-label="捕获明光计数器">
             <label class="seg-pill cr-pill"><input type="radio" name="crCounter" value="stationary" checked /><span id="uiCrOptStat">平稳</span></label>
@@ -255,7 +256,38 @@
           </div>
           <div class="cr-box" id="uiCrDescBox">
             <div style="font-size:12px; color:var(--ink-2);" id="uiCrDesc"></div>
-            <div id="uiCrGuideBody" style="display:none; margin-top:6px; padding-top:6px; border-top:1px solid var(--bezel); font-size:11.5px; color:var(--ink-3);"></div>
+          </div>
+
+          <!-- Capturing Radiance Streak-Inference Slot + Permanent Guide -->
+          <div class="cr-helper-card">
+            <div class="cr-helper-title" id="uiCrHelperTitle">不知道计数？按近期「小保底」战绩自动判断</div>
+            <div class="cr-base-row">
+              <span class="cr-base-lbl" id="uiCrBaseLabel">起点状态</span>
+              <div class="seg-group cr-base-pills">
+                <label class="seg-pill"><input type="radio" name="crBase" value="1" checked /><span id="uiCrBase1">5.0 初始 / 出过明光 (1)</span></label>
+                <label class="seg-pill"><input type="radio" name="crBase" value="0" /><span id="uiCrBase0">此前曾连赢小保底 (0)</span></label>
+              </div>
+            </div>
+            <div class="cr-helper-grid">
+              <div class="cr-streak-box">
+                <label class="cr-streak-lbl" for="crLossStreakInput" id="uiCrLossLabel">连续小保底歪</label>
+                <div class="stepper cr-stepper">
+                  <button type="button" class="step-btn" data-cr-step="loss" data-step="-1" aria-label="减少连歪次数">−</button>
+                  <input id="crLossStreakInput" type="number" min="0" max="3" value="0" />
+                  <button type="button" class="step-btn" data-cr-step="loss" data-step="1" aria-label="增加连歪次数">+</button>
+                </div>
+              </div>
+              <div class="cr-streak-box">
+                <label class="cr-streak-lbl" for="crWinStreakInput" id="uiCrWinLabel">连续小保底不歪</label>
+                <div class="stepper cr-stepper">
+                  <button type="button" class="step-btn" data-cr-step="win" data-step="-1" aria-label="减少连不歪次数">−</button>
+                  <input id="crWinStreakInput" type="number" min="0" max="3" value="0" />
+                  <button type="button" class="step-btn" data-cr-step="win" data-step="1" aria-label="增加连不歪次数">+</button>
+                </div>
+              </div>
+            </div>
+            <div class="cr-helper-result" id="uiCrHelperResult"></div>
+            <div class="cr-rule-note" id="uiCrRuleNote"></div>
           </div>
 
           <div class="field-row">

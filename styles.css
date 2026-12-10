@@ -375,13 +375,7 @@ html, body {
   }
 
   .console {
-    position: sticky;
-    top: 14px;
-    max-height: calc(100vh - 28px);
-    overflow-y: auto;
-    padding-right: 2px;
-    scrollbar-width: thin;
-    scrollbar-color: var(--bezel-hi) transparent;
+    position: static;
   }
 }
 
@@ -753,6 +747,102 @@ html, body {
 .cr-box.is-radiance {
   border-color: rgba(138, 78, 199, 0.55);
   background: linear-gradient(135deg, rgba(207, 84, 169, 0.10), rgba(125, 89, 223, 0.10), rgba(215, 169, 79, 0.12));
+}
+
+.cr-helper-card {
+  background: #fbf7ed;
+  border: 1px solid rgba(200, 148, 56, 0.42);
+  border-radius: 12px;
+  padding: 10px 11px;
+  margin-bottom: 12px;
+}
+
+.cr-helper-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--accent-deep);
+  margin-bottom: 7px;
+}
+
+.cr-base-row {
+  margin-bottom: 8px;
+}
+
+.cr-base-lbl {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.cr-base-pills {
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-bottom: 0;
+}
+
+.cr-base-pills .seg-pill span {
+  padding: 5px 6px;
+  font-size: 11px;
+}
+
+.cr-helper-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.cr-streak-box {
+  background: #ffffff;
+  border: 1px solid var(--bezel);
+  border-radius: 10px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.cr-streak-lbl {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-2);
+  text-align: center;
+}
+
+.cr-stepper .step-btn {
+  width: 24px;
+  height: 24px;
+  font-size: 14px;
+}
+
+.cr-stepper input {
+  width: 28px;
+  font-size: 14px;
+}
+
+.cr-helper-result {
+  background: var(--accent-soft);
+  border: 1px solid rgba(200, 148, 56, 0.42);
+  border-radius: 8px;
+  padding: 6px 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 6px;
+  line-height: 1.45;
+}
+
+.cr-rule-note {
+  font-size: 11px;
+  color: var(--ink-3);
+  line-height: 1.5;
+}
+
+.cr-rule-note strong {
+  color: var(--ink-2);
 }
 
 .summary-pill {

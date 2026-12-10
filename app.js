@@ -21,6 +21,9 @@
       charPity: 0,
       charGuarantee: false,
       crCounter: 'stationary',
+      crBase: 1,
+      crLossStreak: 0,
+      crWinStreak: 0,
       charTarget: 1,
 
       weaponMode: 'single',
@@ -255,8 +258,13 @@
     $('uiCharGuaranteeLabel').textContent = c.charGuaranteeLabel;
     $('uiCrLabel').textContent = c.crLabel;
     $('uiCrOptStat').textContent = c.crOptions.stationary;
-    $('crGuideToggleBtn').textContent = c.crGuideToggle;
-    $('uiCrGuideBody').textContent = c.crGuideBody;
+    $('uiCrHelperTitle').textContent = c.crHelperTitle;
+    $('uiCrBaseLabel').textContent = c.crBaseLabel;
+    $('uiCrBase1').textContent = c.crBase1;
+    $('uiCrBase0').textContent = c.crBase0;
+    $('uiCrLossLabel').textContent = c.crLossLabel;
+    $('uiCrWinLabel').textContent = c.crWinLabel;
+    $('uiCrRuleNote').innerHTML = c.crRuleNote;
     $('uiCharTargetLabel').textContent = c.charTargetLabel;
 
     $('uiSec03Title').textContent = c.sec03Title;
@@ -380,6 +388,11 @@
     document.querySelectorAll('input[name="crCounter"]').forEach(function (r) {
       r.checked = String(r.value) === String(state.crCounter);
     });
+    document.querySelectorAll('input[name="crBase"]').forEach(function (r) {
+      r.checked = Number(r.value) === Number(state.crBase);
+    });
+    if ($('crLossStreakInput')) $('crLossStreakInput').value = state.crLossStreak;
+    if ($('crWinStreakInput')) $('crWinStreakInput').value = state.crWinStreak;
     $('charTargetInput').value = state.charTarget;
 
     document.querySelectorAll('input[name="weaponMode"]').forEach(function (r) {
@@ -426,6 +439,10 @@
     state.charGuarantee = $('charGuaranteeInput').checked;
     var crChecked = document.querySelector('input[name="crCounter"]:checked');
     state.crCounter = crChecked ? (crChecked.value === 'stationary' ? 'stationary' : Number(crChecked.value)) : 'stationary';
+    var crBaseChecked = document.querySelector('input[name="crBase"]:checked');
+    state.crBase = crBaseChecked ? Number(crBaseChecked.value) : 1;
+    if ($('crLossStreakInput')) state.crLossStreak = Math.max(0, Math.min(3, Math.floor(Number($('crLossStreakInput').value) || 0)));
+    if ($('crWinStreakInput')) state.crWinStreak = Math.max(0, Math.min(3, Math.floor(Number($('crWinStreakInput').value) || 0)));
     state.charTarget = Math.max(0, Math.min(14, Math.floor(Number($('charTargetInput').value) || 0)));
 
     var wmChecked = document.querySelector('input[name="weaponMode"]:checked');
@@ -512,6 +529,50 @@
 
     $('uiCrDesc').textContent = c.crDesc[String(state.crCounter)];
     $('uiCrDescBox').classList.toggle('is-radiance', String(state.crCounter) === '3');
+    if ($('uiCrHelperResult')) {
+      var L = state.crLossStreak || 0;
+      var W = state.crWinStreak || 0;
+      var base = state.crBase === 0 ? 0 : 1;
+      var inf = Math.max(0, Math.min(3, base + L - W));
+      var resEl = $('uiCrHelperResult');
+      if (state.lang === 'en') {
+        if (L >= 3) {
+          resEl.textContent = 'Inferred Counter = 3 (100% certain after 3+ consecutive 50/50 losses — next 50/50 guarantees Capturing Radiance!)';
+        } else if (W >= 2) {
+          resEl.textContent = 'Inferred Counter = 0 (100% certain after 2+ consecutive 50/50 wins).';
+        } else if (L === 2) {
+          resEl.textContent = base === 1
+            ? 'Inferred Counter = 3 (if you started at 1/post-Radiance; if you previously dropped to 0, it is 2).'
+            : 'Inferred Counter = 2 (from base 0; if you actually started at 1, it is already 3!).';
+        } else if (L === 1) {
+          resEl.textContent = 'Inferred Counter = ' + inf + ' (base ' + base + ' + 1 loss; higher if counter was already above ' + base + ').';
+        } else if (W === 1) {
+          resEl.textContent = 'Inferred Counter = ' + inf + ' (base ' + base + ' - 1 win; 1 if counter was 2 right before).';
+        } else if (state.crCounter === 'stationary') {
+          resEl.textContent = 'Currently using Stationary reference. Adjust consecutive 50/50 losses or wins above to auto-infer.';
+        } else {
+          resEl.textContent = 'Counter set to ' + state.crCounter + '.';
+        }
+      } else {
+        if (L >= 3) {
+          resEl.textContent = '推算结果：计数器 = 3（连歪 ' + L + ' 次小保底必满 3 层，下次小保底 100% 触发捕获明光！）';
+        } else if (W >= 2) {
+          resEl.textContent = '推算结果：计数器 = 0（连续 ' + W + ' 次小保底不歪必已清零，与此前状态无关）';
+        } else if (L === 2) {
+          resEl.textContent = base === 1
+            ? '推算结果：计数器 = 3（若此前为 1 或出过明光，现已满 3 必出；若此前曾压到 0，则为 2）'
+            : '推算结果：计数器 = 2（按起点 0 算；若连歪前处于初始态 1，则实际已达 3 必出明光）';
+        } else if (L === 1) {
+          resEl.textContent = '推算结果：计数器 = ' + inf + '（按起点 ' + base + ' + 1 = ' + inf + '；若此前计数已更高则对应顺延）';
+        } else if (W === 1) {
+          resEl.textContent = '推算结果：计数器 = ' + inf + '（按起点 ' + base + ' − 1 = ' + inf + '；若此前曾连歪到 2 则降为 1）';
+        } else if (state.crCounter === 'stationary') {
+          resEl.textContent = '当前使用「平稳分布」参考；若记得近期小保底记录，调整上方连歪 / 连不歪次数即可自动判定。';
+        } else {
+          resEl.textContent = '当前计数器已设为 ' + state.crCounter + '（如无连歪/连不歪记录，可在上方切换「平稳」）。';
+        }
+      }
+    }
     $('uiCharConstTag').textContent = c.constTag(state.charTarget);
 
     // Weapon pity & Dual advice
@@ -1146,10 +1207,51 @@
     });
   });
 
-  $('crGuideToggleBtn').addEventListener('click', function () {
-    var el = $('uiCrGuideBody');
-    el.style.display = el.style.display === 'none' ? 'block' : 'none';
+  function applyCrStreakHelper(changedField) {
+    if (changedField === 'loss' && state.crLossStreak > 0) {
+      state.crWinStreak = 0;
+    } else if (changedField === 'win' && state.crWinStreak > 0) {
+      state.crLossStreak = 0;
+    }
+    var base = state.crBase === 0 ? 0 : 1;
+    state.crCounter = Math.max(0, Math.min(3, base + state.crLossStreak - state.crWinStreak));
+    syncFormFromState();
+    saveState(state);
+    recalculate(false);
+  }
+
+  document.querySelectorAll('[data-cr-step]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var kind = btn.getAttribute('data-cr-step');
+      var delta = Number(btn.getAttribute('data-step'));
+      if (kind === 'loss') {
+        state.crLossStreak = Math.max(0, Math.min(3, (state.crLossStreak || 0) + delta));
+      } else {
+        state.crWinStreak = Math.max(0, Math.min(3, (state.crWinStreak || 0) + delta));
+      }
+      applyCrStreakHelper(kind);
+    });
   });
+
+  document.querySelectorAll('input[name="crBase"]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      state.crBase = Number(r.value) === 0 ? 0 : 1;
+      applyCrStreakHelper('base');
+    });
+  });
+
+  if ($('crLossStreakInput')) {
+    $('crLossStreakInput').addEventListener('input', function () {
+      state.crLossStreak = Math.max(0, Math.min(3, Math.floor(Number($('crLossStreakInput').value) || 0)));
+      applyCrStreakHelper('loss');
+    });
+  }
+  if ($('crWinStreakInput')) {
+    $('crWinStreakInput').addEventListener('input', function () {
+      state.crWinStreak = Math.max(0, Math.min(3, Math.floor(Number($('crWinStreakInput').value) || 0)));
+      applyCrStreakHelper('win');
+    });
+  }
 
   $('openPlanModalBtn').addEventListener('click', function () {
     planCtrl.open(getCopy());
