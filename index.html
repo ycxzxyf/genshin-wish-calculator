@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>原神祈愿概率计算器 · 5.0+ 捕获明光与武器池</title>
+  <meta name="description" content="原神 5.0+ 精确祈愿概率计算器：支持捕获明光计数器模型、武器池 1 命定值与双 UP 动态规划最优策略、星辉回收、未来原石规划与概率分位速查表。" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <canvas id="backdropCanvas" aria-hidden="true"></canvas>
+
+  <div class="shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand-wrap">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="url(#primoGrad)" />
+            <defs>
+              <linearGradient id="primoGrad" x1="2" y1="2" x2="22" y2="22">
+                <stop stop-color="#f79ad3" />
+                <stop offset="0.5" stop-color="#b88cff" />
+                <stop offset="1" stop-color="#f3c969" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1 class="brand-title" id="uiTitle">原神祈愿概率计算器</h1>
+            <span class="version-pill" id="uiVersionBadge">5.0+ 模型</span>
+          </div>
+          <div class="brand-sub" id="uiBackLabel">原神 5.0+ 精确马尔可夫链引擎</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="pill-btn accent-outline" id="langToggleBtn">English</button>
+        <button type="button" class="pill-btn" id="favOpenBtn">
+          <span aria-hidden="true">☆</span>
+          <span class="fav-label-text" id="uiFavBtnText">收藏</span>
+        </button>
+        <button type="button" class="pill-btn" id="shareOpenBtn">
+          <span aria-hidden="true">↗</span>
+          <span id="uiShareBtnText">分享</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- Left Control Console -->
+      <form class="console" id="wishForm" onsubmit="return false;">
+        <!-- 01 Resources -->
+        <section class="card">
+          <div class="sec-head">
+            <h2 class="sec-title"><span class="sec-num">01</span><span id="uiSec01Title">我的资源</span></h2>
+          </div>
+
+          <div class="field-row">
+            <label class="field-label" for="primosInput" id="uiPrimosLabel">当前原石</label>
+            <div class="input-pill">
+              <input id="primosInput" type="number" min="0" max="10000000" step="160" value="16000" />
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" fill="#7ec8ff" />
+              </svg>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <label class="field-label" for="fatesInput" id="uiFatesLabel">纠缠之缘</label>
+            <div class="input-pill">
+              <input id="fatesInput" type="number" min="0" max="100000" step="1" value="20" />
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="8" fill="#f79ad3" opacity="0.28" stroke="#f79ad3" stroke-width="1.5" />
+                <path d="M12 6L13.6 10.4L18 12L13.6 13.6L12 18L10.4 13.6L6 12L10.4 10.4L12 6Z" fill="#f79ad3" />
+              </svg>
+            </div>
+          </div>
+
+          <div class="field-row" style="margin-top: 10px;">
+            <span class="field-label" id="uiPlanLabel">算上之后能攒的</span>
+            <label class="switch">
+              <input type="checkbox" id="planOnInput" />
+              <span class="switch-track"></span>
+            </label>
+          </div>
+          <p class="hint-text">
+            <span id="uiPlanHint"></span>
+            <button type="button" class="link-btn" id="openPlanModalBtn">算一下 ›</button>
+          </p>
+
+          <div class="field-row">
+            <span class="field-label" id="uiRecycleLabel">星辉回收（四星已满命）</span>
+            <label class="switch">
+              <input type="checkbox" id="recycleInput" />
+              <span class="switch-track"></span>
+            </label>
+          </div>
+          <p class="hint-text" id="uiRecycleHint"></p>
+
+          <div class="summary-pill">
+            <div id="uiBudgetSummary">能抽 <strong>120</strong> 次 · 合计 <strong>19,200</strong> 等价原石</div>
+            <div id="uiBudgetLeftover" style="font-size:11.5px; color:var(--ink-3); margin-top:2px;"></div>
+          </div>
+        </section>
+
+        <!-- 02 Character Banner -->
+        <section class="card">
+          <div class="sec-head">
+            <h2 class="sec-title"><span class="sec-num">02</span><span id="uiSec02Title">角色活动祈愿</span></h2>
+            <span class="sec-meta" id="uiSec02Meta">0.6% · 90 抽硬保底 · 捕获明光</span>
+          </div>
+
+          <div class="field-row">
+            <label class="field-label" for="charPityInput" id="uiCharPityLabel">已垫抽数</label>
+            <div class="input-pill">
+              <input id="charPityInput" type="number" min="0" max="89" step="1" value="0" />
+              <span class="input-unit" id="uiCharPityUnit">抽</span>
+            </div>
+          </div>
+          <input class="pity-slider" id="charPityRange" type="range" min="0" max="89" step="1" value="0" aria-label="角色池已垫抽数" />
+          <p class="hint-text" id="uiCharRateInfo"></p>
+
+          <div class="field-row">
+            <span class="field-label" id="uiCharGuaranteeLabel">大保底（下个 5★ 必为 UP 角色）</span>
+            <label class="switch">
+              <input type="checkbox" id="charGuaranteeInput" />
+              <span class="switch-track"></span>
+            </label>
+          </div>
+
+          <div class="field-row" style="margin-top:8px;">
+            <span class="field-label" id="uiCrLabel">捕获明光计数器</span>
+            <button type="button" class="link-btn" id="crGuideToggleBtn">怎么判断我的计数器？</button>
+          </div>
+          <div class="seg-group cr-pills" role="radiogroup" aria-label="捕获明光计数器">
+            <label class="seg-pill cr-pill"><input type="radio" name="crCounter" value="stationary" checked /><span id="uiCrOptStat">平稳</span></label>
+            <label class="seg-pill cr-pill"><input type="radio" name="crCounter" value="0" /><span>0</span></label>
+            <label class="seg-pill cr-pill"><input type="radio" name="crCounter" value="1" /><span>1</span></label>
+            <label class="seg-pill cr-pill"><input type="radio" name="crCounter" value="2" /><span>2</span></label>
+            <label class="seg-pill cr-pill"><input type="radio" name="crCounter" value="3" /><span>3</span></label>
+          </div>
+          <div class="cr-box" id="uiCrDescBox">
+            <div style="font-size:12px; color:var(--ink-2);" id="uiCrDesc"></div>
+            <div id="uiCrGuideBody" style="display:none; margin-top:6px; padding-top:6px; border-top:1px solid var(--bezel); font-size:11.5px; color:var(--ink-3);"></div>
+          </div>
+
+          <div class="field-row">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <label class="field-label" for="charTargetInput" id="uiCharTargetLabel">还想要几个 UP 角色</label>
+              <span class="tag-badge" id="uiCharConstTag">0命</span>
+            </div>
+            <div class="stepper">
+              <button type="button" class="step-btn" data-step-target="charTargetInput" data-step="-1" aria-label="减少角色目标">−</button>
+              <input id="charTargetInput" type="number" min="0" max="14" value="1" />
+              <button type="button" class="step-btn" data-step-target="charTargetInput" data-step="1" aria-label="增加角色目标">+</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 03 Weapon Banner -->
+        <section class="card">
+          <div class="sec-head">
+            <h2 class="sec-title"><span class="sec-num">03</span><span id="uiSec03Title">武器活动祈愿</span></h2>
+            <span class="sec-meta" id="uiSec03Meta">0.7% · 80 抽硬保底 · 1 命定值</span>
+          </div>
+
+          <div style="margin-bottom:8px;">
+            <div class="field-label" style="margin-bottom:6px;" id="uiWeaponModeLabel">抽取目标模式</div>
+            <div class="seg-group">
+              <label class="seg-pill"><input type="radio" name="weaponMode" value="single" checked /><span id="uiWepModeSingle">单定轨目标</span></label>
+              <label class="seg-pill"><input type="radio" name="weaponMode" value="dual" /><span id="uiWepModeDual">双 UP 都要 (A+B)</span></label>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <label class="field-label" for="weaponPityInput" id="uiWepPityLabel">已垫抽数</label>
+            <div class="input-pill">
+              <input id="weaponPityInput" type="number" min="0" max="79" step="1" value="0" />
+              <span class="input-unit" id="uiWepPityUnit">抽</span>
+            </div>
+          </div>
+          <input class="pity-slider" id="weaponPityRange" type="range" min="0" max="79" step="1" value="0" aria-label="武器池已垫抽数" />
+          <p class="hint-text" id="uiWepRateInfo"></p>
+
+          <div class="field-row">
+            <span class="field-label" id="uiWepGuaranteeLabel">UP 大保底（下金必为当期双 UP 之一）</span>
+            <label class="switch">
+              <input type="checkbox" id="weaponGuaranteeInput" />
+              <span class="switch-track"></span>
+            </label>
+          </div>
+
+          <div class="field-row">
+            <span class="field-label" id="uiWepFateLabel">命定值 = 1（下金必为定轨武器）</span>
+            <label class="switch">
+              <input type="checkbox" id="weaponFateInput" />
+              <span class="switch-track"></span>
+            </label>
+          </div>
+
+          <!-- Single Mode Target -->
+          <div id="weaponSingleBlock" style="margin-top:8px;">
+            <div class="field-row">
+              <div style="display:flex; align-items:center; gap:6px;">
+                <label class="field-label" for="weaponTargetInput" id="uiWepTargetLabel">还想要几把定轨武器</label>
+                <span class="tag-badge" id="uiWepRefineTag">1精</span>
+              </div>
+              <div class="stepper">
+                <button type="button" class="step-btn" data-step-target="weaponTargetInput" data-step="-1" aria-label="减少武器目标">−</button>
+                <input id="weaponTargetInput" type="number" min="0" max="10" value="1" />
+                <button type="button" class="step-btn" data-step-target="weaponTargetInput" data-step="1" aria-label="增加武器目标">+</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dual Mode Targets -->
+          <div id="weaponDualBlock" style="display:none; margin-top:8px;">
+            <div class="field-row">
+              <label class="field-label" for="weaponTargetAInput" id="uiWepTargetALabel">UP 武器 A（主选）</label>
+              <div class="stepper">
+                <button type="button" class="step-btn" data-step-target="weaponTargetAInput" data-step="-1">−</button>
+                <input id="weaponTargetAInput" type="number" min="0" max="5" value="1" />
+                <button type="button" class="step-btn" data-step-target="weaponTargetAInput" data-step="1">+</button>
+              </div>
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="weaponTargetBInput" id="uiWepTargetBLabel">UP 武器 B（副选）</label>
+              <div class="stepper">
+                <button type="button" class="step-btn" data-step-target="weaponTargetBInput" data-step="-1">−</button>
+                <input id="weaponTargetBInput" type="number" min="0" max="5" value="1" />
+                <button type="button" class="step-btn" data-step-target="weaponTargetBInput" data-step="1">+</button>
+              </div>
+            </div>
+
+            <div class="dual-chips">
+              <button type="button" class="chip-btn" data-dual-preset="1">1+1</button>
+              <button type="button" class="chip-btn" data-dual-preset="2">2+2</button>
+              <button type="button" class="chip-btn" data-dual-preset="3">3+3</button>
+              <button type="button" class="chip-btn" data-dual-preset="5">5+5</button>
+            </div>
+
+            <div class="field-label" style="margin-bottom:6px;" id="uiDualStrategyLabel">双 UP 定轨策略</div>
+            <div class="seg-group">
+              <label class="seg-pill"><input type="radio" name="dualStrategy" value="optimal" checked /><span id="uiDualOptLabel">最优动态定轨（推荐）</span></label>
+              <label class="seg-pill"><input type="radio" name="dualStrategy" value="conventional" /><span id="uiDualConvLabel">常规顺序定轨</span></label>
+            </div>
+            <div class="advice-box" id="uiDualAdviceBox"></div>
+          </div>
+        </section>
+
+        <!-- 04 Strategy & Model -->
+        <section class="card">
+          <div class="sec-head">
+            <h2 class="sec-title"><span class="sec-num">04</span><span id="uiSec04Title">抽取策略</span></h2>
+          </div>
+
+          <div class="field-label" style="margin-bottom:6px;" id="uiOrderLabel">先抽哪个池</div>
+          <div class="seg-group">
+            <label class="seg-pill"><input type="radio" name="order" value="interleave" checked /><span id="uiOrderInterleave">先各抽一个</span></label>
+            <label class="seg-pill"><input type="radio" name="order" value="char_first" /><span id="uiOrderChar">角色优先</span></label>
+            <label class="seg-pill"><input type="radio" name="order" value="weapon_first" /><span id="uiOrderWeapon">武器优先</span></label>
+          </div>
+          <p class="hint-text" id="uiOrderHint"></p>
+
+          <div class="field-label" style="margin-bottom:6px;" id="uiModelLabel">软保底概率模型</div>
+          <div class="seg-group">
+            <label class="seg-pill"><input type="radio" name="model" value="community" checked /><span id="uiModelComm">社区数据拟合（推荐）</span></label>
+            <label class="seg-pill"><input type="radio" name="model" value="official" /><span id="uiModelOff">只用官方公示参数</span></label>
+          </div>
+          <p class="hint-text" id="uiModelHint"></p>
+
+          <div class="reset-wrap">
+            <button type="button" class="reset-btn" id="resetAllBtn">全部重置</button>
+          </div>
+        </section>
+      </form>
+
+      <!-- Hero Card -->
+      <section class="card hero-card" id="heroCardSection">
+        <div class="hero-grid">
+          <div>
+            <div class="hero-kicker" id="uiHeroTitle">全部目标抽齐的概率</div>
+            <div class="hero-pct-row">
+              <div class="hero-pct" id="uiHeroPct">0.0%</div>
+              <span class="delta-badge" id="uiDeltaBadge" style="display:none;"></span>
+            </div>
+            <div class="hero-meta" id="uiHeroMeta"></div>
+            <div class="verdict-box" id="uiVerdictBox"></div>
+            <div class="hint-text" id="uiRecycleResultLine" style="display:none;"></div>
+
+            <div class="legend-list">
+              <div class="legend-item">
+                <div class="legend-left">
+                  <span class="tier-chip s">5★</span>
+                  <span id="uiLegendS">全部抽齐</span>
+                </div>
+                <div class="legend-right">
+                  <span class="legend-runs" id="uiRunsS">0 遍</span>
+                  <span class="legend-pct" id="uiPctS">0.00%</span>
+                </div>
+              </div>
+              <div class="legend-item">
+                <div class="legend-left">
+                  <span class="tier-chip a">4★</span>
+                  <span id="uiLegendA">差 1 金</span>
+                </div>
+                <div class="legend-right">
+                  <span class="legend-runs" id="uiRunsA">0 遍</span>
+                  <span class="legend-pct" id="uiPctA">0.00%</span>
+                </div>
+              </div>
+              <div class="legend-item">
+                <div class="legend-left">
+                  <span class="tier-chip b">3★</span>
+                  <span id="uiLegendB">差 2 金及以上</span>
+                </div>
+                <div class="legend-right">
+                  <span class="legend-runs" id="uiRunsB">0 遍</span>
+                  <span class="legend-pct" id="uiPctB">0.00%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="wall-head">
+              <span class="wall-title" id="uiWallTitle">同样的预算抽 100 遍</span>
+              <div class="wall-btns">
+                <button type="button" class="pill-btn" id="wallSortBtn" style="padding:4px 10px; font-size:12px;">排整齐</button>
+                <button type="button" class="pill-btn" id="wallReplayBtn" style="padding:4px 10px; font-size:12px;">重播</button>
+              </div>
+            </div>
+            <div class="wall-canvas-wrap">
+              <canvas id="wishWallCanvas" width="320" height="320"></canvas>
+            </div>
+            <div class="wall-note" id="uiWallNote">一格星辉代表一遍模拟（共 100 遍），三色按精确概率四舍五入，精确值看左侧图例。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Analytical Dashboard -->
+      <main class="rest-col">
+        <!-- Per-Pool KPIs -->
+        <div>
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label" id="uiKpiCharLabel">角色池抽齐</div>
+              <div class="kpi-val" id="uiKpiCharVal">0.00%</div>
+              <div class="kpi-bar"><div class="kpi-bar-fill" id="uiKpiCharBar" style="width:0%"></div></div>
+              <div class="kpi-sub" id="uiKpiCharSub"></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label" id="uiKpiWepLabel">武器池抽齐</div>
+              <div class="kpi-val" id="uiKpiWepVal">0.00%</div>
+              <div class="kpi-bar"><div class="kpi-bar-fill" id="uiKpiWepBar" style="width:0%"></div></div>
+              <div class="kpi-sub" id="uiKpiWepSub"></div>
+            </div>
+          </div>
+          <div class="hint-text" id="uiKpiOrderNote" style="margin-top:6px;"></div>
+        </div>
+
+        <!-- CDF Chart -->
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title" id="uiCdfTitle">累计抽齐概率</h3>
+              <p class="card-desc" id="uiCdfDesc"></p>
+            </div>
+            <button type="button" class="pill-btn" id="cdfTableToggleBtn">看数据表</button>
+          </div>
+          <div class="cdf-wrap" id="cdfChartContainer">
+            <svg class="cdf-svg" id="cdfSvg" viewBox="0 0 720 240" preserveAspectRatio="none"></svg>
+            <div class="cdf-tooltip" id="cdfTooltip" style="display:none;"></div>
+          </div>
+          <div class="data-table-wrap" id="cdfDataTableWrap" style="display:none;">
+            <table class="clean-table">
+              <thead>
+                <tr>
+                  <th id="uiCdfColPulls">累计抽数</th>
+                  <th id="uiCdfColPrimos">等价原石</th>
+                  <th id="uiCdfColProb">抽齐概率</th>
+                </tr>
+              </thead>
+              <tbody id="cdfDataTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Milestones & Remaining Budget -->
+        <div class="mid-grid">
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title" id="uiMileTitle">要多少抽才够</h3>
+                <p class="card-desc" id="uiMileDesc"></p>
+              </div>
+            </div>
+            <div id="milestonesContainer"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title" id="uiRemTitle">抽齐后还剩多少</h3>
+                <p class="card-desc" id="uiRemDesc"></p>
+              </div>
+            </div>
+            <div id="remainingContainer"></div>
+          </section>
+        </div>
+
+        <!-- 2D Outcome Matrix Heatmap -->
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title" id="uiHeatTitle">最终结果分布</h3>
+              <p class="card-desc" id="uiHeatDesc"></p>
+            </div>
+          </div>
+          <div class="heatmap-scroll" id="heatmapContainer"></div>
+          <div class="hm-legend">
+            <span id="uiHeatLegendZero">0%</span>
+            <span class="hm-swatch" style="background:var(--ramp-0)"></span><span>0</span>
+            <span class="hm-swatch" style="background:var(--ramp-1)"></span><span>&lt;0.5%</span>
+            <span class="hm-swatch" style="background:var(--ramp-2)"></span><span>0.5–5%</span>
+            <span class="hm-swatch" style="background:var(--ramp-3)"></span><span>5–20%</span>
+            <span class="hm-swatch" style="background:var(--ramp-4)"></span><span>20–50%</span>
+            <span class="hm-swatch" style="background:var(--ramp-5)"></span><span>≥50%</span>
+          </div>
+        </section>
+
+        <!-- Genshin 5.0+ Quantile Reference Tables -->
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title" id="uiRefTitle">原神 5.0+ 概率分位速查表</h3>
+              <p class="card-desc" id="uiRefDesc"></p>
+            </div>
+            <span class="tag-badge" id="uiRefApplyHint">点击任意数据行即可同步到计算器</span>
+          </div>
+
+          <div class="ref-tabs">
+            <button type="button" class="pill-btn active" data-ref-tab="comp" id="uiRefTabComp">概率综合表</button>
+            <button type="button" class="pill-btn" data-ref-tab="char" id="uiRefTabChar">角色池表</button>
+            <button type="button" class="pill-btn" data-ref-tab="wep" id="uiRefTabWep">武器池表</button>
+          </div>
+
+          <div class="ref-sub-controls" id="refSubControls"></div>
+          <div class="ref-table-scroll" id="refTableContainer"></div>
+          <div class="advice-box" id="refFooterNote" style="margin-top:10px;"></div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="site-footer" id="uiFooter"></footer>
+      </main>
+    </div>
+  </div>
+
+  <!-- Sticky Mobile Bottom Minibar -->
+  <div class="minibar is-hidden" id="mobileMinibar">
+    <span style="font-size:12px; color:var(--ink-2); font-weight:700;" id="uiMinibarLabel">抽齐概率</span>
+    <span class="minibar-pct" id="uiMinibarPct">0.0%</span>
+    <div class="minibar-bar">
+      <div class="minibar-seg s" id="minibarSegS" style="width:0%"></div>
+      <div class="minibar-seg a" id="minibarSegA" style="width:0%"></div>
+      <div class="minibar-seg b" id="minibarSegB" style="width:100%"></div>
+    </div>
+  </div>
+
+  <!-- Bookmark Modal -->
+  <dialog class="modal" id="favDialog">
+    <div class="modal-head">
+      <h3 id="uiFavTitle">收藏这个页面</h3>
+      <button type="button" class="modal-close" id="favCloseBtn" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <p id="uiFavDesc" style="margin-top:0; color:var(--ink-2);"></p>
+      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+        <span class="kbd-key" id="favShortcutKey">Ctrl + D</span>
+        <button type="button" class="pill-btn active" id="favCopyUrlBtn">复制网址</button>
+        <span id="favCopyMsg" style="color:var(--ok); font-size:12.5px; font-weight:700;"></span>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Share Card Modal -->
+  <dialog class="modal" id="shareDialog">
+    <div class="modal-head">
+      <h3 id="uiShareTitle">分享这次的结果</h3>
+      <button type="button" class="modal-close" id="shareCloseBtn" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-row" style="margin-bottom:10px;">
+        <span class="field-label" id="uiShareCardType">卡片样式</span>
+        <div style="display:flex; gap:8px;">
+          <label class="seg-pill"><input type="radio" name="shareMode" value="link" checked /><span id="uiShareWithLink" style="padding:4px 12px;">附带参数网址</span></label>
+          <label class="seg-pill"><input type="radio" name="shareMode" value="clean" /><span id="uiShareClean" style="padding:4px 12px;">精简纯图</span></label>
+        </div>
+      </div>
+      <canvas id="shareCardCanvas" class="share-canvas" width="760" height="430"></canvas>
+      <p id="uiShareHint" style="font-size:12px; color:var(--ink-3); margin-bottom:0;"></p>
+    </div>
+    <div class="modal-foot">
+      <span id="shareStatusMsg" style="font-size:12px; color:var(--ok); font-weight:700;"></span>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="pill-btn" id="shareCopyLinkBtn">复制链接</button>
+        <button type="button" class="pill-btn" id="shareCopyImgBtn">复制图片</button>
+        <button type="button" class="pill-btn active" id="shareSaveBtn">保存图片</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Future Primogem Planner Modal -->
+  <dialog class="modal plan-modal" id="planDialog">
+    <div class="modal-head">
+      <h3 id="uiPlanTitle">之后还能攒多少原石</h3>
+      <button type="button" class="modal-close" id="planCloseBtn" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="plan-item">
+        <div class="plan-item-row">
+          <span class="field-label" id="uiPlanTargetLabel">攒到哪天</span>
+          <select id="planPreset" class="plan-select">
+            <option value="half" id="uiPlanPresetHalf">半个版本后（21 天）</option>
+            <option value="full" id="uiPlanPresetFull">完整版本后（42 天）</option>
+            <option value="double" id="uiPlanPresetDouble">两个版本后（84 天）</option>
+            <option value="custom" id="uiPlanPresetCustom">自己选日期</option>
+          </select>
+        </div>
+        <div class="plan-sub-row">
+          <div id="planCustomDateWrap" style="display:none; align-items:center; gap:6px;">
+            <input type="date" id="planCustomDate" class="plan-date-input" />
+          </div>
+          <strong id="planDaysBadge" style="color:var(--accent-hi);">还有 42 天</strong>
+          <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+            <input type="checkbox" id="planTodayDone" />
+            <span id="uiPlanDailyDone">今天的每日委托已经领了</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="plan-cat" id="uiPlanCatEvents">版本活动与补偿</div>
+      <div class="plan-item">
+        <div class="plan-item-row">
+          <div class="plan-item-left">
+            <label class="switch"><input type="checkbox" id="planEventOn" /><span class="switch-track"></span></label>
+            <span id="uiPlanVerEventName">当期版本活动剩余</span>
+          </div>
+          <div class="input-pill" style="min-width:96px;"><input type="number" id="planEventTotal" min="0" max="50000" style="width:60px;" /></div>
+        </div>
+        <div class="plan-sub-row">
+          <span id="uiPlanVerEventPct">已完成进度</span>
+          <div class="input-pill" style="min-width:86px;"><input type="number" id="planEventPct" min="0" max="100" style="width:42px;" /><span class="input-unit">%</span></div>
+        </div>
+      </div>
+
+      <div class="plan-item">
+        <div class="plan-item-row">
+          <div class="plan-item-left">
+            <label class="switch"><input type="checkbox" id="planSignInOn" /><span class="switch-track"></span></label>
+            <span id="uiPlanSignInName">活动签到 / 网页活动纠缠之缘</span>
+          </div>
+          <div class="input-pill" style="min-width:86px;"><input type="number" id="planSignInFates" min="0" max="100" style="width:48px;" /></div>
+        </div>
+      </div>
+
+      <div class="plan-item">
+        <div class="plan-item-row">
+          <div class="plan-item-left">
+            <label class="switch"><input type="checkbox" id="planExploreOn" /><span class="switch-track"></span></label>
+            <span id="uiPlanExploreName">新地图探索 / 成就 / 邮件补偿（预估）</span>
+          </div>
+          <div class="input-pill" style="min-width:96px;"><input type="number" id="planExplorePrimos" min="0" max="50000" style="width:60px;" /></div>
+        </div>
+      </div>
+
+      <div class="plan-item">
+        <div class="plan-item-row">
+          <div class="plan-item-left">
+            <label class="switch"><input type="checkbox" id="planLivestreamOn" /><span class="switch-track"></span></label>
+            <span id="uiPlanLivestreamName">下版本前瞻直播兑换码（+300 原石）</span>
+          </div>
+          <span class="plan-val">+300</span>
+        </div>
+      </div>
+
+      <div class="plan-cat" id="uiPlanCatDaily">日常与周期固定产出</div>
+      <div class="plan-item">
+        <div class="plan-item-row">
+          <div class="plan-item-left">
+            <label class="switch"><input type="checkbox" id="planCommOn" /><span class="switch-track"></span></label>
+            <span id="uiPlanCommName">每日委托（60 原石 / 天）</span>
+          </div>
+          <span class="plan-val" id="planCommVal">+2,520</span>
+        </div>
+      </div>
+      <div class="plan-item">
+        <div class="plan-item-row">
+          <div class="plan-item-left">
+            <label class="switch"><input type="checkbox" id="planAbyssOn" /><span class="switch-track"></span></label>
+            <span id="uiPlanAbyssName">深境螺旋（每月 16 日刷新，800 原石 / 期）</span>
+          </div>
+          <span class="plan-val" id="planAbyssVal">+800</span>
+        </div>
+      </div>
+      <div class="plan-item">
+        <div class="plan-item-row">
+          <div class="plan-item-left">
+            <label class="switch"><input type="checkbox" id="planTheaterOn" /><span class="switch-track"></span></label>
+            <span id="uiPlanTheaterName">幻想真境剧诗（每月 1 日刷新，800 原石 / 期）</span>
+          </div>
+          <span class="plan-val" id="planTheaterVal">+800</span>
+        </div>
+      </div>
+      <div class="plan-item">
+        <div class="plan-item-row">
+          <div class="plan-item-left">
+            <label class="switch"><input type="checkbox" id="planShopOn" /><span class="switch-track"></span></label>
+            <span id="uiPlanShopName">星尘兑换（每月 1 日刷新，5 个纠缠之缘）</span>
+          </div>
+          <span class="plan-val" id="planShopVal">+5</span>
+        </div>
+      </div>
+      <div class="plan-item">
+        <div class="plan-item-row">
+          <span id="uiPlanCustomName">其他自填（囤积 / 补偿 / 差值）</span>
+          <div class="input-pill" style="min-width:96px;"><input type="number" id="planCustomExtra" min="0" max="1000000" style="width:60px;" /></div>
+        </div>
+      </div>
+
+      <div class="plan-cat" id="uiPlanCatPaid">空月祝福、纪行与创世结晶</div>
+      <div class="plan-item">
+        <div class="plan-item-row">
+          <div class="plan-item-left">
+            <label class="switch"><input type="checkbox" id="planWelkinOn" /><span class="switch-track"></span></label>
+            <span id="uiPlanWelkinName">空月祝福（90 原石 / 天）</span>
+          </div>
+          <div class="input-pill" style="min-width:86px;"><input type="number" id="planWelkinDays" min="0" max="365" style="width:48px;" /></div>
+        </div>
+        <div class="plan-sub-row">
+          <span id="uiPlanWelkinDays">当前剩余天数</span>
+          <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+            <input type="checkbox" id="planWelkinRenew" />
+            <span id="uiPlanWelkinRenew">到期自动续费（¥30 / 30天 + 300 结晶）</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="plan-item">
+        <div class="field-label" style="margin-bottom:6px;" id="uiPlanBpName">珍珠纪行</div>
+        <div class="seg-group">
+          <label class="seg-pill"><input type="radio" name="planBpTier" value="none" checked /><span id="uiPlanBpNone">不买</span></label>
+          <label class="seg-pill"><input type="radio" name="planBpTier" value="hymn" /><span id="uiPlanBpHymn">珍珠纪行 ¥68</span></label>
+          <label class="seg-pill"><input type="radio" name="planBpTier" value="chorus" /><span id="uiPlanBpChorus">珍珠之歌 ¥128</span></label>
+        </div>
+        <div class="plan-sub-row">
+          <span id="uiPlanBpLeft">本期还能拿约几抽等价</span>
+          <div class="input-pill" style="min-width:80px;"><input type="number" id="planBpLeft" min="0" max="15" style="width:42px;" /></div>
+        </div>
+      </div>
+
+      <div class="plan-cat" id="uiPlanTopupTitle">创世结晶直充（勾选「首充双倍」按 2 倍计算）</div>
+      <div class="topup-grid">
+        <div class="topup-card">
+          <div style="display:flex; justify-content:space-between; font-weight:800;"><span>¥6</span><span style="color:var(--ink-3); font-size:11px;">60</span></div>
+          <div class="stepper" style="justify-content:space-between;"><button type="button" class="step-btn" data-topup-idx="0" data-topup-step="-1">−</button><span id="topupCount_0" style="font-family:var(--font-num); font-weight:800;">0</span><button type="button" class="step-btn" data-topup-idx="0" data-topup-step="1">+</button></div>
+          <label style="font-size:11px; color:var(--ink-3); display:flex; align-items:center; gap:4px;"><input type="checkbox" id="topupDouble_0" /> <span class="ui-double-lbl">首充双倍</span></label>
+        </div>
+        <div class="topup-card">
+          <div style="display:flex; justify-content:space-between; font-weight:800;"><span>¥30</span><span style="color:var(--ink-3); font-size:11px;">300</span></div>
+          <div class="stepper" style="justify-content:space-between;"><button type="button" class="step-btn" data-topup-idx="1" data-topup-step="-1">−</button><span id="topupCount_1" style="font-family:var(--font-num); font-weight:800;">0</span><button type="button" class="step-btn" data-topup-idx="1" data-topup-step="1">+</button></div>
+          <label style="font-size:11px; color:var(--ink-3); display:flex; align-items:center; gap:4px;"><input type="checkbox" id="topupDouble_1" /> <span class="ui-double-lbl">首充双倍</span></label>
+        </div>
+        <div class="topup-card">
+          <div style="display:flex; justify-content:space-between; font-weight:800;"><span>¥98</span><span style="color:var(--ink-3); font-size:11px;">980</span></div>
+          <div class="stepper" style="justify-content:space-between;"><button type="button" class="step-btn" data-topup-idx="2" data-topup-step="-1">−</button><span id="topupCount_2" style="font-family:var(--font-num); font-weight:800;">0</span><button type="button" class="step-btn" data-topup-idx="2" data-topup-step="1">+</button></div>
+          <label style="font-size:11px; color:var(--ink-3); display:flex; align-items:center; gap:4px;"><input type="checkbox" id="topupDouble_2" /> <span class="ui-double-lbl">首充双倍</span></label>
+        </div>
+        <div class="topup-card">
+          <div style="display:flex; justify-content:space-between; font-weight:800;"><span>¥198</span><span style="color:var(--ink-3); font-size:11px;">1980</span></div>
+          <div class="stepper" style="justify-content:space-between;"><button type="button" class="step-btn" data-topup-idx="3" data-topup-step="-1">−</button><span id="topupCount_3" style="font-family:var(--font-num); font-weight:800;">0</span><button type="button" class="step-btn" data-topup-idx="3" data-topup-step="1">+</button></div>
+          <label style="font-size:11px; color:var(--ink-3); display:flex; align-items:center; gap:4px;"><input type="checkbox" id="topupDouble_3" /> <span class="ui-double-lbl">首充双倍</span></label>
+        </div>
+        <div class="topup-card">
+          <div style="display:flex; justify-content:space-between; font-weight:800;"><span>¥328</span><span style="color:var(--ink-3); font-size:11px;">3280</span></div>
+          <div class="stepper" style="justify-content:space-between;"><button type="button" class="step-btn" data-topup-idx="4" data-topup-step="-1">−</button><span id="topupCount_4" style="font-family:var(--font-num); font-weight:800;">0</span><button type="button" class="step-btn" data-topup-idx="4" data-topup-step="1">+</button></div>
+          <label style="font-size:11px; color:var(--ink-3); display:flex; align-items:center; gap:4px;"><input type="checkbox" id="topupDouble_4" /> <span class="ui-double-lbl">首充双倍</span></label>
+        </div>
+        <div class="topup-card">
+          <div style="display:flex; justify-content:space-between; font-weight:800;"><span>¥648</span><span style="color:var(--ink-3); font-size:11px;">6480</span></div>
+          <div class="stepper" style="justify-content:space-between;"><button type="button" class="step-btn" data-topup-idx="5" data-topup-step="-1">−</button><span id="topupCount_5" style="font-family:var(--font-num); font-weight:800;">0</span><button type="button" class="step-btn" data-topup-idx="5" data-topup-step="1">+</button></div>
+          <label style="font-size:11px; color:var(--ink-3); display:flex; align-items:center; gap:4px;"><input type="checkbox" id="topupDouble_5" /> <span class="ui-double-lbl">首充双倍</span></label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <strong id="planFooterTotal" style="font-size:13px;"></strong>
+      <button type="button" class="pill-btn active" id="planApplyBtn">算进预算</button>
+    </div>
+  </dialog>
+
+  <script src="./engine.js"></script>
+  <script src="./i18n.js"></script>
+  <script src="./backdrop.js"></script>
+  <script src="./wall.js"></script>
+  <script src="./plan.js"></script>
+  <script src="./share.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
