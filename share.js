@@ -39,6 +39,57 @@
       var copyLinkBtn = shareDialog.querySelector('#shareCopyLinkBtn');
       var shareStatus = shareDialog.querySelector('#shareStatusMsg');
 
+      function drawCanvasPrimogem(ctx, cx, cy, size) {
+        var r = size * 0.5;
+        var inner = size * 0.16;
+        ctx.save();
+        ctx.translate(cx, cy);
+        var g = ctx.createLinearGradient(-r, -r, r, r);
+        g.addColorStop(0, '#9feaff');
+        g.addColorStop(0.55, '#4da9f0');
+        g.addColorStop(1, '#2c6bb0');
+        ctx.fillStyle = g;
+        ctx.strokeStyle = '#2c6bb0';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(0, -r);
+        ctx.lineTo(inner, -inner);
+        ctx.lineTo(r, 0);
+        ctx.lineTo(inner, inner);
+        ctx.lineTo(0, r);
+        ctx.lineTo(-inner, inner);
+        ctx.lineTo(-r, 0);
+        ctx.lineTo(-inner, -inner);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Top highlight facet
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.beginPath();
+        ctx.moveTo(0, -r);
+        ctx.lineTo(inner, -inner);
+        ctx.lineTo(0, 0);
+        ctx.lineTo(-inner, -inner);
+        ctx.closePath();
+        ctx.fill();
+
+        // Warm core diamond
+        ctx.fillStyle = '#fff5fb';
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 0.42);
+        ctx.lineTo(r * 0.16, -r * 0.16);
+        ctx.lineTo(r * 0.42, 0);
+        ctx.lineTo(r * 0.16, r * 0.16);
+        ctx.lineTo(0, r * 0.42);
+        ctx.lineTo(-r * 0.16, r * 0.16);
+        ctx.lineTo(-r * 0.42, 0);
+        ctx.lineTo(-r * 0.16, -r * 0.16);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
       function renderCard() {
         var snap = getSnapshot();
         var c = getCopy();
@@ -50,12 +101,18 @@
         canvas.height = H;
         var ctx = canvas.getContext('2d');
 
-        // Outer Cerulean Sky Margin
+        // Outer Cerulean Sky Margin + Soft Cloud Wisps
         var skyBg = ctx.createLinearGradient(0, 0, W, H);
-        skyBg.addColorStop(0, '#5a8ed1');
-        skyBg.addColorStop(0.55, '#8bb9e6');
-        skyBg.addColorStop(1, '#cde3f7');
+        skyBg.addColorStop(0, '#4f82c9');
+        skyBg.addColorStop(0.52, '#86b6e6');
+        skyBg.addColorStop(1, '#d3e7f8');
         ctx.fillStyle = skyBg;
+        ctx.fillRect(0, 0, W, H);
+
+        var cloud1 = ctx.createRadialGradient(130, 80, 10, 130, 80, 220);
+        cloud1.addColorStop(0, 'rgba(255, 255, 255, 0.35)');
+        cloud1.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = cloud1;
         ctx.fillRect(0, 0, W, H);
 
         // Warm Ivory Parchment Banner Card
@@ -63,6 +120,23 @@
         ctx.beginPath();
         ctx.roundRect(14, 14, W - 28, H - 28, 16);
         ctx.fill();
+
+        // Subtle golden astrolabe arc watermark inside card
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(14, 14, W - 28, H - 28, 16);
+        ctx.clip();
+        ctx.strokeStyle = 'rgba(207, 169, 92, 0.16)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(W - 95, 70, 185, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath();
+        ctx.arc(W - 95, 70, 220, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
 
         // Double Antique-Gold Frame
         ctx.strokeStyle = '#cfa95c';
@@ -119,9 +193,11 @@
         ctx.font = '800 italic 86px "Outfit", "PingFang SC", system-ui, sans-serif';
         ctx.fillText(pctStr, 44, 195);
 
+        // Faceted Primogem icon + Budget line
+        drawCanvasPrimogem(ctx, 54, 227, 18);
         ctx.fillStyle = '#2f3542';
         ctx.font = '700 15px "PingFang SC", system-ui, sans-serif';
-        ctx.fillText(snap.budgetLine, 44, 232);
+        ctx.fillText(snap.budgetLine, 70, 232);
 
         // Right 3-tier Alabaster Box
         ctx.fillStyle = '#efe9dc';
@@ -186,7 +262,12 @@
         if (includeLink) {
           ctx.fillStyle = '#986919';
           ctx.font = '600 11.5px "Outfit", system-ui, sans-serif';
-          ctx.fillText(snap.shareUrl.slice(0, 86), 44, 412);
+          var urlText = snap.shareUrl;
+          var maxW = W - 88;
+          while (urlText.length > 10 && ctx.measureText(urlText).width > maxW) {
+            urlText = urlText.slice(0, -4) + '...';
+          }
+          ctx.fillText(urlText, 44, 412);
         }
       }
 

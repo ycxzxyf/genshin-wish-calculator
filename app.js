@@ -457,6 +457,15 @@
 
   function updateStaticHints(res) {
     var c = getCopy();
+    var primoIcon = '<svg class="gi-icon-sm" aria-hidden="true"><use href="#icon-primogem"/></svg>';
+
+    // Sync topbar Genshin Resource HUD capsules
+    if ($('hudPrimosVal')) {
+      $('hudPrimosVal').textContent = (state.primos + (state.planOn ? state.futurePrimos : 0)).toLocaleString();
+    }
+    if ($('hudFatesVal')) {
+      $('hudFatesVal').textContent = (state.fates + (state.planOn ? state.futureFates : 0)).toLocaleString();
+    }
 
     // Plan hint
     if (state.planOn) {
@@ -482,9 +491,9 @@
       $('uiRecycleHint').textContent = c.recycleOffHint;
     }
 
-    $('uiBudgetSummary').innerHTML = c.budgetSummary
+    $('uiBudgetSummary').innerHTML = '<span class="inline-icon-label">' + primoIcon + '<span>' + c.budgetSummary
       .replace('{raw}', '<strong>' + res.budget.rawPulls + '</strong>')
-      .replace('{primos}', '<strong>' + res.budget.totalEquivPrimos.toLocaleString() + '</strong>');
+      .replace('{primos}', '<strong>' + res.budget.totalEquivPrimos.toLocaleString() + '</strong>') + '</span></span>';
     if (res.budget.leftoverPrimos > 0) {
       $('uiBudgetLeftover').textContent = c.budgetLeftover
         .replace('{rem}', res.budget.leftoverPrimos)
@@ -557,6 +566,9 @@
     var el = $('uiHeroPct');
     var deltaEl = $('uiDeltaBadge');
     el.classList.toggle('is-radiance', targetPct >= 90);
+    if ($('heroCardSection')) {
+      $('heroCardSection').classList.toggle('is-radiance-card', targetPct >= 90);
+    }
 
     if (prevPct !== null && Math.abs(targetPct - prevPct) >= 0.05) {
       var diff = targetPct - prevPct;
@@ -822,11 +834,12 @@
     var maxP = Math.max(1, res.summary.maxPulls);
     var budPct = Math.min(100, (res.budget.effPullsExact / maxP) * 100);
 
+    var primoIconSm = '<svg class="gi-icon-sm" aria-hidden="true"><use href="#icon-primogem"/></svg>';
     $('milestonesContainer').innerHTML = res.milestones.map(function (m) {
       var barPct = Math.min(100, (m.pulls / maxP) * 100);
       var sub = m.met
         ? c.mileMet.replace('{pulls}', m.surplusPulls)
-        : c.mileNeed.replace('{pulls}', m.diffPulls).replace('{primos}', m.extraPrimos.toLocaleString());
+        : (primoIconSm + ' ' + c.mileNeed.replace('{pulls}', m.diffPulls).replace('{primos}', m.extraPrimos.toLocaleString()));
       return '<div class="mile-item">' +
         '<div class="mile-top">' +
         '<span class="mile-q">' + Math.round(m.q * 100) + '%</span>' +
@@ -836,7 +849,7 @@
         '</div>' +
         '<span class="mile-pulls">' + m.pulls + (state.lang === 'en' ? '' : ' 抽') + '</span>' +
         '</div>' +
-        '<div class="mile-sub ' + (m.met ? 'met' : 'need') + '">' + sub + '</div>' +
+        '<div class="mile-sub inline-icon-label ' + (m.met ? 'met' : 'need') + '">' + sub + '</div>' +
         '</div>';
     }).join('');
   }
@@ -1141,6 +1154,11 @@
   $('openPlanModalBtn').addEventListener('click', function () {
     planCtrl.open(getCopy());
   });
+  if ($('hudPlusBtn')) {
+    $('hudPlusBtn').addEventListener('click', function () {
+      planCtrl.open(getCopy());
+    });
+  }
 
   $('favOpenBtn').addEventListener('click', function () { dialogCtrl.openFav(); });
   $('shareOpenBtn').addEventListener('click', function () { dialogCtrl.openShare(); });

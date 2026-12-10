@@ -64,29 +64,36 @@
       var sctx = off.getContext('2d');
       sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      var bgTop, bgBot, borderCol, label, badgeCol;
+      var bgTop, bgMid, bgBot, borderCol, innerCol, label, badgeCol;
       if (tier === 'S') {
-        bgTop = '#ffe9a8';
-        bgBot = '#e5a734';
-        borderCol = '#b87b16';
+        bgTop = '#fff3c4';
+        bgMid = '#f3c14d';
+        bgBot = '#d48c1c';
+        borderCol = '#a66d11';
+        innerCol = 'rgba(255, 250, 232, 0.72)';
         label = '★';
-        badgeCol = '#fffdf6';
+        badgeCol = '#ffffff';
       } else if (tier === 'A') {
-        bgTop = '#f3e8ff';
-        bgBot = '#cfa9f4';
-        borderCol = '#8a4ec7';
+        bgTop = '#f9f0ff';
+        bgMid = '#dcbcf8';
+        bgBot = '#b380e6';
+        borderCol = '#7c42b8';
+        innerCol = 'rgba(255, 255, 255, 0.65)';
         label = '-1';
-        badgeCol = '#5a248f';
+        badgeCol = '#4d1b7d';
       } else {
-        bgTop = '#e8f1fe';
-        bgBot = '#b1cff7';
-        borderCol = '#3d76cc';
+        bgTop = '#f0f7ff';
+        bgMid = '#c4ddfa';
+        bgBot = '#8bb8ee';
+        borderCol = '#356bbd';
+        innerCol = 'rgba(255, 255, 255, 0.65)';
         label = '-2';
-        badgeCol = '#1f4987';
+        badgeCol = '#193f78';
       }
 
       var grad = sctx.createLinearGradient(0, 0, 0, cell);
       grad.addColorStop(0, bgTop);
+      grad.addColorStop(0.55, bgMid);
       grad.addColorStop(1, bgBot);
       sctx.fillStyle = grad;
 
@@ -95,18 +102,50 @@
       sctx.roundRect(0.5, 0.5, cell - 1, cell - 1, rad);
       sctx.fill();
 
+      // Diagonal faceted crystal sheen
+      sctx.save();
+      sctx.beginPath();
+      sctx.roundRect(1.5, 1.5, cell - 3, cell - 3, rad - 1);
+      sctx.clip();
+      sctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+      sctx.beginPath();
+      sctx.moveTo(0, 0);
+      sctx.lineTo(cell * 0.75, 0);
+      sctx.lineTo(0, cell * 0.75);
+      sctx.closePath();
+      sctx.fill();
+      sctx.restore();
+
+      // Double jewel bezel
       sctx.lineWidth = 1.25;
       sctx.strokeStyle = borderCol;
+      sctx.beginPath();
+      sctx.roundRect(0.6, 0.6, cell - 1.2, cell - 1.2, rad);
       sctx.stroke();
 
-      // Top sunlit porcelain highlight
-      sctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+      sctx.lineWidth = 0.8;
+      sctx.strokeStyle = innerCol;
       sctx.beginPath();
-      sctx.roundRect(1.5, 1.5, cell - 3, cell * 0.34, 3);
-      sctx.fill();
+      sctx.roundRect(2, 2, cell - 4, cell - 4, rad - 1.2);
+      sctx.stroke();
 
       if (tier === 'S') {
-        drawStar(sctx, cell / 2, cell / 2, cell * 0.33, '#fffdf6');
+        // Subtle inner golden glow ring + corner dots + layered 4-point Wish star
+        sctx.strokeStyle = 'rgba(255, 248, 214, 0.55)';
+        sctx.lineWidth = 0.9;
+        sctx.beginPath();
+        sctx.arc(cell / 2, cell / 2, cell * 0.34, 0, Math.PI * 2);
+        sctx.stroke();
+
+        sctx.fillStyle = '#fff5cb';
+        [[4.2, 4.2], [cell - 4.2, 4.2], [4.2, cell - 4.2], [cell - 4.2, cell - 4.2]].forEach(function (pt) {
+          sctx.beginPath();
+          sctx.arc(pt[0], pt[1], 0.9, 0, Math.PI * 2);
+          sctx.fill();
+        });
+
+        drawStar(sctx, cell / 2, cell / 2, cell * 0.36, '#fff0b3');
+        drawStar(sctx, cell / 2, cell / 2, cell * 0.27, '#ffffff');
       } else {
         sctx.fillStyle = badgeCol;
         sctx.font = '800 11px "Outfit", system-ui, sans-serif';
