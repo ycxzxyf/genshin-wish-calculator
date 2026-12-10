@@ -30,7 +30,7 @@
       });
     }
 
-    // Share dialog with client-side Canvas PNG card generator
+    // Share dialog with client-side Canvas PNG card generator (Genshin Sky & Ivory-Gold Wish Banner style)
     if (shareDialog) {
       var canvas = shareDialog.querySelector('#shareCardCanvas');
       var shareClose = shareDialog.querySelector('#shareCloseBtn');
@@ -50,111 +50,143 @@
         canvas.height = H;
         var ctx = canvas.getContext('2d');
 
-        // Background gradient
-        var bg = ctx.createLinearGradient(0, 0, W, H);
-        bg.addColorStop(0, '#090d1a');
-        bg.addColorStop(0.55, '#121931');
-        bg.addColorStop(1, '#1a1530');
-        ctx.fillStyle = bg;
+        // Outer Cerulean Sky Margin
+        var skyBg = ctx.createLinearGradient(0, 0, W, H);
+        skyBg.addColorStop(0, '#5a8ed1');
+        skyBg.addColorStop(0.55, '#8bb9e6');
+        skyBg.addColorStop(1, '#cde3f7');
+        ctx.fillStyle = skyBg;
         ctx.fillRect(0, 0, W, H);
 
-        // Border
-        ctx.strokeStyle = '#32416a';
+        // Warm Ivory Parchment Banner Card
+        ctx.fillStyle = '#faf7f0';
+        ctx.beginPath();
+        ctx.roundRect(14, 14, W - 28, H - 28, 16);
+        ctx.fill();
+
+        // Double Antique-Gold Frame
+        ctx.strokeStyle = '#cfa95c';
         ctx.lineWidth = 2;
-        ctx.strokeRect(10, 10, W - 20, H - 20);
+        ctx.beginPath();
+        ctx.roundRect(14, 14, W - 28, H - 28, 16);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#eadcc0';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(21, 21, W - 42, H - 42, 11);
+        ctx.stroke();
+
+        // Corner 4-point gold stars
+        function drawCornerStar(cx, cy) {
+          ctx.fillStyle = '#d4a64a';
+          ctx.beginPath();
+          for (var i = 0; i < 8; i++) {
+            var r = i % 2 === 0 ? 5.5 : 1.8;
+            var ang = (i * Math.PI) / 4 - Math.PI / 2;
+            var px = cx + Math.cos(ang) * r;
+            var py = cy + Math.sin(ang) * r;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+        drawCornerStar(34, 34);
+        drawCornerStar(W - 34, 34);
 
         // Header
-        ctx.fillStyle = '#f3c969';
-        ctx.font = '800 22px "PingFang SC", system-ui, sans-serif';
-        ctx.fillText(c.title + ' · 5.0+', 34, 52);
+        ctx.fillStyle = '#986919';
+        ctx.font = '800 21px "PingFang SC", system-ui, sans-serif';
+        ctx.fillText(c.title + ' · 5.0+', 48, 52);
 
-        ctx.fillStyle = '#9aa6c7';
-        ctx.font = '500 13px "PingFang SC", system-ui, sans-serif';
-        ctx.fillText(snap.targetLine, 34, 78);
+        ctx.fillStyle = '#555e70';
+        ctx.font = '600 13px "PingFang SC", system-ui, sans-serif';
+        ctx.fillText(snap.targetLine, 48, 78);
 
         // Big Hero %
         var pctStr = (snap.allProb * 100).toFixed(1) + '%';
-        var pctGrad = ctx.createLinearGradient(34, 120, 320, 210);
+        var pctGrad = ctx.createLinearGradient(44, 120, 320, 210);
         if (snap.allProb >= 0.9) {
-          pctGrad.addColorStop(0, '#f79ad3');
-          pctGrad.addColorStop(0.5, '#c699ff');
-          pctGrad.addColorStop(1, '#f6d379');
+          pctGrad.addColorStop(0, '#cf54a9');
+          pctGrad.addColorStop(0.5, '#7d59df');
+          pctGrad.addColorStop(1, '#c98a1e');
         } else {
-          pctGrad.addColorStop(0, '#ffd97d');
-          pctGrad.addColorStop(1, '#f2a93b');
+          pctGrad.addColorStop(0, '#d89b2b');
+          pctGrad.addColorStop(1, '#a66b10');
         }
         ctx.fillStyle = pctGrad;
-        ctx.font = '800 italic 88px "Outfit", "PingFang SC", system-ui, sans-serif';
-        ctx.fillText(pctStr, 34, 195);
+        ctx.font = '800 italic 86px "Outfit", "PingFang SC", system-ui, sans-serif';
+        ctx.fillText(pctStr, 44, 195);
 
-        ctx.fillStyle = '#e8ecf8';
-        ctx.font = '600 15px "PingFang SC", system-ui, sans-serif';
-        ctx.fillText(snap.budgetLine, 34, 232);
+        ctx.fillStyle = '#2f3542';
+        ctx.font = '700 15px "PingFang SC", system-ui, sans-serif';
+        ctx.fillText(snap.budgetLine, 44, 232);
 
-        // Right 3-tier box
-        ctx.fillStyle = 'rgba(10, 14, 26, 0.72)';
+        // Right 3-tier Alabaster Box
+        ctx.fillStyle = '#efe9dc';
         ctx.beginPath();
-        ctx.roundRect(410, 105, 316, 155, 12);
+        ctx.roundRect(410, 102, 310, 155, 12);
         ctx.fill();
-        ctx.strokeStyle = '#2a3759';
+        ctx.strokeStyle = '#d8c7a3';
         ctx.lineWidth = 1.5;
         ctx.stroke();
 
         var tiers = [
-          { label: c.legendS, val: (snap.pS * 100).toFixed(2) + '%', col: '#f2a93b', y: 145 },
-          { label: c.legendA, val: (snap.pA * 100).toFixed(2) + '%', col: '#c97df2', y: 190 },
-          { label: c.legendB, val: (snap.pB * 100).toFixed(2) + '%', col: '#4c8dff', y: 235 }
+          { label: c.legendS, val: (snap.pS * 100).toFixed(2) + '%', col: '#c9851e', y: 142 },
+          { label: c.legendA, val: (snap.pA * 100).toFixed(2) + '%', col: '#8a4ec7', y: 187 },
+          { label: c.legendB, val: (snap.pB * 100).toFixed(2) + '%', col: '#3875d1', y: 232 }
         ];
         tiers.forEach(function (t) {
           ctx.fillStyle = t.col;
           ctx.beginPath();
           ctx.arc(434, t.y - 5, 6, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = '#d8def0';
-          ctx.font = '600 15px "PingFang SC", system-ui, sans-serif';
+          ctx.fillStyle = '#2f3542';
+          ctx.font = '700 15px "PingFang SC", system-ui, sans-serif';
           ctx.fillText(t.label, 452, t.y);
-          ctx.fillStyle = '#ffffff';
-          ctx.font = '700 17px "Outfit", system-ui, sans-serif';
+          ctx.fillStyle = '#2f3542';
+          ctx.font = '800 17px "Outfit", system-ui, sans-serif';
           ctx.textAlign = 'right';
-          ctx.fillText(t.val, 704, t.y);
+          ctx.fillText(t.val, 698, t.y);
           ctx.textAlign = 'left';
         });
 
         // Milestone chips row
-        var mx = 34;
-        var my = 284;
+        var mx = 44;
+        var my = 282;
         snap.milestones.slice(0, 4).forEach(function (m) {
-          ctx.fillStyle = m.met ? 'rgba(130, 224, 110, 0.14)' : 'rgba(255, 255, 255, 0.05)';
+          ctx.fillStyle = m.met ? 'rgba(41, 135, 78, 0.12)' : '#ffffff';
           ctx.beginPath();
-          ctx.roundRect(mx, my, 162, 68, 10);
+          ctx.roundRect(mx, my, 160, 68, 10);
           ctx.fill();
-          ctx.strokeStyle = m.met ? '#82e06e' : '#2a3759';
-          ctx.lineWidth = 1;
+          ctx.strokeStyle = m.met ? '#29874e' : '#d8c7a3';
+          ctx.lineWidth = 1.2;
           ctx.stroke();
 
-          ctx.fillStyle = '#9aa6c7';
-          ctx.font = '600 12px "PingFang SC", system-ui, sans-serif';
+          ctx.fillStyle = '#6f788b';
+          ctx.font = '700 12px "PingFang SC", system-ui, sans-serif';
           ctx.fillText(Math.round(m.q * 100) + '% 分位线', mx + 14, my + 24);
-          ctx.fillStyle = '#ffffff';
+          ctx.fillStyle = '#2f3542';
           ctx.font = '800 20px "Outfit", system-ui, sans-serif';
           ctx.fillText(m.pulls + ' 抽', mx + 14, my + 52);
-          mx += 174;
+          mx += 172;
         });
 
         // Footer
-        ctx.fillStyle = '#7e8ab0';
-        ctx.font = '500 12px "PingFang SC", system-ui, sans-serif';
+        ctx.fillStyle = '#6f788b';
+        ctx.font = '600 12px "PingFang SC", system-ui, sans-serif';
         ctx.fillText(
           c.langBtn === '中文'
             ? 'Capturing Radiance Conservative Model (BV13XBiYZErT) · 1 Fate Point & Bellman MDP'
             : '捕获明光保守模型 (BV13XBiYZErT) · 武器池 1 命定值 & 动态规划',
-          34,
+          44,
           388
         );
         if (includeLink) {
-          ctx.fillStyle = '#f3c969';
-          ctx.font = '500 11.5px "Outfit", system-ui, sans-serif';
-          ctx.fillText(snap.shareUrl.slice(0, 88), 34, 412);
+          ctx.fillStyle = '#986919';
+          ctx.font = '600 11.5px "Outfit", system-ui, sans-serif';
+          ctx.fillText(snap.shareUrl.slice(0, 86), 44, 412);
         }
       }
 

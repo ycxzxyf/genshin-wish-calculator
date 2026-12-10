@@ -10,24 +10,36 @@
     var width = 0;
     var height = 0;
     var dpr = 1;
-    var stars = [];
+    var clouds = [];
+    var motes = [];
     var rafId = null;
 
-    function buildStars() {
-      var count = Math.min(120, Math.max(48, Math.floor((width * height) / 18000)));
-      stars = [];
-      for (var i = 0; i < count; i++) {
-        var isGold = i % 5 === 0;
-        var isViolet = i % 9 === 0;
-        stars.push({
+    function buildScene() {
+      var cloudCount = Math.min(26, Math.max(12, Math.floor(width / 75)));
+      clouds = [];
+      for (var i = 0; i < cloudCount; i++) {
+        clouds.push({
+          x: Math.random() * (width + 400) - 200,
+          y: height * (0.08 + Math.random() * 0.85),
+          rx: 95 + Math.random() * 190,
+          ry: 36 + Math.random() * 68,
+          alpha: 0.14 + Math.random() * 0.24,
+          speed: 3 + Math.random() * 6
+        });
+      }
+
+      var moteCount = Math.min(54, Math.max(24, Math.floor((width * height) / 36000)));
+      motes = [];
+      for (var j = 0; j < moteCount; j++) {
+        motes.push({
           x: Math.random() * width,
           y: Math.random() * height,
-          r: 0.7 + Math.random() * 1.6,
-          alpha: 0.14 + Math.random() * 0.42,
+          r: 1.2 + Math.random() * 2.4,
+          alpha: 0.22 + Math.random() * 0.45,
           phase: Math.random() * Math.PI * 2,
-          speed: 0.4 + Math.random() * 0.9,
-          color: isGold ? '243,201,105' : (isViolet ? '194,148,255' : '168,198,255'),
-          cross: i % 14 === 0
+          speed: 0.5 + Math.random() * 0.9,
+          drift: 4 + Math.random() * 9,
+          isGold: j % 3 !== 0
         });
       }
     }
@@ -41,57 +53,112 @@
       canvas.style.width = width + 'px';
       canvas.style.height = height + 'px';
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      buildStars();
+      buildScene();
       draw(0);
     }
 
-    function draw(time) {
-      ctx.clearRect(0, 0, width, height);
+    function drawFourPointStar(x, y, r, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      for (var i = 0; i < 8; i++) {
+        var rad = i % 2 === 0 ? r : r * 0.28;
+        var ang = (i * Math.PI) / 4 - Math.PI / 2;
+        var px = x + Math.cos(ang) * rad;
+        var py = y + Math.sin(ang) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
 
-      // Subtle atmospheric constellations / geometric rings
+    function draw(time) {
+      var t = time * 0.001;
+
+      // Luminous Teyvat Cerulean Blue-White Sky Gradient
+      var sky = ctx.createLinearGradient(0, 0, 0, height);
+      sky.addColorStop(0, '#5485c7');
+      sky.addColorStop(0.45, '#89b7e5');
+      sky.addColorStop(0.82, '#d3e7f8');
+      sky.addColorStop(1, '#f0f6fc');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, height);
+
+      // Upper-left deep azure cloud depth (echoing Genshin Wish screen atmospheric depth)
+      var depth = ctx.createRadialGradient(width * 0.16, height * 0.12, 10, width * 0.16, height * 0.12, Math.max(width, height) * 0.36);
+      depth.addColorStop(0, 'rgba(29, 58, 112, 0.48)');
+      depth.addColorStop(0.55, 'rgba(42, 82, 146, 0.22)');
+      depth.addColorStop(1, 'rgba(84, 133, 199, 0)');
+      ctx.fillStyle = depth;
+      ctx.fillRect(0, 0, width, height);
+
+      // Warm sunlit upper-right glow
+      var sun = ctx.createRadialGradient(width * 0.84, height * 0.12, 10, width * 0.84, height * 0.12, Math.max(width, height) * 0.42);
+      sun.addColorStop(0, 'rgba(255, 250, 232, 0.45)');
+      sun.addColorStop(0.5, 'rgba(255, 245, 214, 0.14)');
+      sun.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = sun;
+      ctx.fillRect(0, 0, width, height);
+
+      // Soft painted cumulus cloud puffs
+      for (var i = 0; i < clouds.length; i++) {
+        var cl = clouds[i];
+        var cx = reduceMotion ? cl.x : (((cl.x + t * cl.speed) % (width + 440)) - 220);
+        var grad = ctx.createRadialGradient(cx, cl.y, cl.ry * 0.15, cx, cl.y, cl.rx);
+        grad.addColorStop(0, 'rgba(255, 255, 255, ' + cl.alpha.toFixed(3) + ')');
+        grad.addColorStop(0.55, 'rgba(244, 249, 255, ' + (cl.alpha * 0.65).toFixed(3) + ')');
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.save();
+        ctx.translate(cx, cl.y);
+        ctx.scale(1, cl.ry / cl.rx);
+        ctx.translate(-cx, -cl.y);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cl.y, cl.rx, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Celestial astrolabe rings
       ctx.save();
-      ctx.strokeStyle = 'rgba(243, 201, 105, 0.035)';
+      var ringX = width * 0.82;
+      var ringY = height * 0.18;
+      var baseR = Math.min(width, height) * 0.28;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(ringX, ringY, baseR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(218, 180, 102, 0.24)';
       ctx.lineWidth = 1;
+      ctx.setLineDash([6, 8]);
       ctx.beginPath();
-      ctx.arc(width * 0.82, height * 0.16, Math.min(width, height) * 0.28, 0, Math.PI * 2);
+      ctx.arc(ringX, ringY, baseR * 1.28, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(width * 0.82, height * 0.16, Math.min(width, height) * 0.36, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.setLineDash([]);
       ctx.restore();
 
-      // Faint diagonal marquee typography
+      // Subtle diagonal translucent white typography
       ctx.save();
-      ctx.translate(width * 0.5, height * 0.25);
-      ctx.rotate(-10 * Math.PI / 180);
-      ctx.font = '800 italic 88px "Outfit", "PingFang SC", system-ui, sans-serif';
-      ctx.fillStyle = 'rgba(243, 201, 105, 0.022)';
+      ctx.translate(width * 0.5, height * 0.28);
+      ctx.rotate(-9 * Math.PI / 180);
+      ctx.font = '800 italic 84px "Outfit", "PingFang SC", system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
       ctx.textAlign = 'center';
       ctx.fillText('CAPTURING RADIANCE · EPITOMIZED PATH · EVENT WISH', 0, 0);
-      ctx.fillText('GENSHIN IMPACT 5.0+ · INTERTWINED FATE · PROBABILITY', 120, 140);
+      ctx.fillText('GENSHIN IMPACT 5.0+ · INTERTWINED FATE · CELESTIA', 110, 130);
       ctx.restore();
 
-      var t = time * 0.001;
-      for (var i = 0; i < stars.length; i++) {
-        var s = stars[i];
-        var pulse = reduceMotion ? 1 : (0.65 + 0.35 * Math.sin(t * s.speed + s.phase));
-        var a = s.alpha * pulse;
-        ctx.fillStyle = 'rgba(' + s.color + ',' + a.toFixed(3) + ')';
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (s.cross) {
-          var len = s.r * 3.8;
-          ctx.strokeStyle = 'rgba(' + s.color + ',' + (a * 0.7).toFixed(3) + ')';
-          ctx.lineWidth = 0.8;
-          ctx.beginPath();
-          ctx.moveTo(s.x - len, s.y);
-          ctx.lineTo(s.x + len, s.y);
-          ctx.moveTo(s.x, s.y - len);
-          ctx.lineTo(s.x, s.y + len);
-          ctx.stroke();
-        }
+      // Tiny golden & white 4-point wish motes
+      for (var j = 0; j < motes.length; j++) {
+        var m = motes[j];
+        var my = reduceMotion ? m.y : ((m.y - t * m.drift + height) % height);
+        var pulse = reduceMotion ? 1 : (0.55 + 0.45 * Math.sin(t * m.speed + m.phase));
+        var col = m.isGold
+          ? 'rgba(235, 195, 108, ' + (m.alpha * pulse).toFixed(3) + ')'
+          : 'rgba(255, 255, 255, ' + (m.alpha * pulse).toFixed(3) + ')';
+        drawFourPointStar(m.x, my, m.r * 2.1, col);
       }
     }
 

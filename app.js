@@ -712,46 +712,46 @@
     }).join(' ');
     var areaD = lineD + ' L' + xPos(maxX).toFixed(1) + ' ' + yPos(0).toFixed(1) + ' L' + xPos(0).toFixed(1) + ' ' + yPos(0).toFixed(1) + ' Z';
 
-    // Grid lines
+    // Grid lines (Light Celestia Ivory Palette)
     var html = '';
-    html += '<defs><linearGradient id="cdfFillGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f3c969" stop-opacity="0.34"/><stop offset="100%" stop-color="#f3c969" stop-opacity="0.02"/></linearGradient></defs>';
+    html += '<defs><linearGradient id="cdfFillGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e6b856" stop-opacity="0.36"/><stop offset="100%" stop-color="#e6b856" stop-opacity="0.04"/></linearGradient></defs>';
 
     [0, 0.25, 0.5, 0.75, 1].forEach(function (tick) {
       var yy = yPos(tick).toFixed(1);
-      html += '<line x1="' + padL + '" y1="' + yy + '" x2="' + (W - padR) + '" y2="' + yy + '" stroke="#26314d" stroke-width="1" stroke-dasharray="' + (tick === 0 ? '' : '3 3') + '" />';
-      html += '<text x="' + (padL - 8) + '" y="' + (Number(yy) + 4) + '" fill="#7f8aac" font-size="11" text-anchor="end">' + Math.round(tick * 100) + '%</text>';
+      html += '<line x1="' + padL + '" y1="' + yy + '" x2="' + (W - padR) + '" y2="' + yy + '" stroke="#dfd6c3" stroke-width="1" stroke-dasharray="' + (tick === 0 ? '' : '3 3') + '" />';
+      html += '<text x="' + (padL - 8) + '" y="' + (Number(yy) + 4) + '" fill="#6f788b" font-size="11" text-anchor="end">' + Math.round(tick * 100) + '%</text>';
     });
 
     // X-axis ticks
     var xStep = maxX <= 120 ? 20 : (maxX <= 300 ? 50 : (maxX <= 700 ? 100 : 200));
     for (var tx = 0; tx <= maxX; tx += xStep) {
       var xx = xPos(tx).toFixed(1);
-      html += '<text x="' + xx + '" y="' + (H - 12) + '" fill="#7f8aac" font-size="11" text-anchor="middle">' + tx + '</text>';
+      html += '<text x="' + xx + '" y="' + (H - 12) + '" fill="#6f788b" font-size="11" text-anchor="middle">' + tx + '</text>';
     }
-    html += '<text x="' + (padL + plotW / 2) + '" y="' + (H - 0) + '" fill="#7f8aac" font-size="11" text-anchor="middle">' + c.cdfAxisX + '</text>';
+    html += '<text x="' + (padL + plotW / 2) + '" y="' + (H - 0) + '" fill="#6f788b" font-size="11" text-anchor="middle">' + c.cdfAxisX + '</text>';
 
     html += '<path d="' + areaD + '" fill="url(#cdfFillGrad)" />';
-    html += '<path d="' + lineD + '" fill="none" stroke="#f3c969" stroke-width="2.5" />';
+    html += '<path d="' + lineD + '" fill="none" stroke="#c48922" stroke-width="2.5" />';
 
     // Expected vertical marker
     var expPulls = Math.min(maxX, res.summary.expectedPulls);
     if (expPulls > 0) {
       var ex = xPos(expPulls).toFixed(1);
-      html += '<line x1="' + ex + '" y1="' + padT + '" x2="' + ex + '" y2="' + yPos(0) + '" stroke="#b88cff" stroke-width="1.2" stroke-dasharray="4 4" />';
-      html += '<text x="' + ex + '" y="' + (padT - 6) + '" fill="#c9a8ff" font-size="10.5" font-weight="700" text-anchor="middle">' + c.cdfExpTag.replace('{n}', expPulls.toFixed(0)) + '</text>';
+      html += '<line x1="' + ex + '" y1="' + padT + '" x2="' + ex + '" y2="' + yPos(0) + '" stroke="#8a4ec7" stroke-width="1.3" stroke-dasharray="4 4" />';
+      html += '<text x="' + ex + '" y="' + (padT - 6) + '" fill="#6f37a8" font-size="10.5" font-weight="700" text-anchor="middle">' + c.cdfExpTag.replace('{n}', expPulls.toFixed(0)) + '</text>';
     }
 
     // Budget vertical marker
     var budXVal = Math.min(maxX, res.budget.effPullsExact);
     var bx = xPos(budXVal).toFixed(1);
     var by = yPos(res.summary.allProb).toFixed(1);
-    html += '<line x1="' + bx + '" y1="' + padT + '" x2="' + bx + '" y2="' + yPos(0) + '" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="4 3" />';
-    html += '<circle cx="' + bx + '" cy="' + by + '" r="5" fill="#f3c969" stroke="#080b14" stroke-width="2" />';
-    html += '<text x="' + bx + '" y="' + (padT + 12) + '" fill="#ffe399" font-size="11" font-weight="800" text-anchor="middle">' + c.cdfBudgetTag.replace('{n}', Math.round(res.budget.effPullsExact)) + '</text>';
+    html += '<line x1="' + bx + '" y1="' + padT + '" x2="' + bx + '" y2="' + yPos(0) + '" stroke="#2b4878" stroke-width="1.6" stroke-dasharray="4 3" />';
+    html += '<circle cx="' + bx + '" cy="' + by + '" r="5" fill="#e2a93b" stroke="#faf7f0" stroke-width="2" />';
+    html += '<text x="' + bx + '" y="' + (padT + 12) + '" fill="#2b4878" font-size="11" font-weight="800" text-anchor="middle">' + c.cdfBudgetTag.replace('{n}', Math.round(res.budget.effPullsExact)) + '</text>';
 
     // Interactive hover elements
-    html += '<line id="cdfHoverLine" x1="0" y1="' + padT + '" x2="0" y2="' + yPos(0) + '" stroke="#ffe399" stroke-width="1" style="display:none;" />';
-    html += '<circle id="cdfHoverDot" cx="0" cy="0" r="4.5" fill="#ffe399" stroke="#080b14" stroke-width="2" style="display:none;" />';
+    html += '<line id="cdfHoverLine" x1="0" y1="' + padT + '" x2="0" y2="' + yPos(0) + '" stroke="#c48922" stroke-width="1" style="display:none;" />';
+    html += '<circle id="cdfHoverDot" cx="0" cy="0" r="4.5" fill="#c48922" stroke="#faf7f0" stroke-width="2" style="display:none;" />';
     html += '<rect id="cdfHitRect" x="' + padL + '" y="' + padT + '" width="' + plotW + '" height="' + plotH + '" fill="transparent" style="cursor:crosshair;" />';
 
     svg.innerHTML = html;
@@ -855,7 +855,7 @@
       '</tr></thead><tbody>' +
       rows.map(function (r) {
         var sp = r.prefix + (r.prefix ? Math.round(r.d.spent) : r.d.spent.toFixed(1)) + (state.lang === 'en' ? '' : ' 抽');
-        return '<tr><td>' + r.name + '</td><td>' + sp + '</td><td style="font-family:var(--font-num); font-weight:700; color:var(--accent-hi);">' + r.d.remainingPrimos.toLocaleString() + '</td></tr>';
+        return '<tr><td>' + r.name + '</td><td>' + sp + '</td><td style="font-family:var(--font-num); font-weight:800; color:var(--accent-deep);">' + r.d.remainingPrimos.toLocaleString() + '</td></tr>';
       }).join('') +
       '</tbody></table>';
   }

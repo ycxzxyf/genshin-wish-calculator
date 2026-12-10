@@ -21,8 +21,6 @@
       if (list.length > 100) list.length = 100;
 
       if (!sorted) {
-        // Deterministic Fisher-Yates seeded by counts so UI doesn't jitter unnecessarily on minor edits,
-        // while staying evenly distributed across the 10x10 matrix.
         var seed = counts[0] * 131 + counts[1] * 17 + 42;
         function rand() {
           seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -43,11 +41,10 @@
       ctx.translate(x, y);
       if (glow) {
         ctx.shadowColor = glow;
-        ctx.shadowBlur = 8;
+        ctx.shadowBlur = 6;
       }
       ctx.fillStyle = color;
       ctx.beginPath();
-      // 4-point Genshin Primogem/Wish star
       for (var i = 0; i < 8; i++) {
         var rad = i % 2 === 0 ? r : r * 0.34;
         var ang = (i * Math.PI) / 4 - Math.PI / 2;
@@ -96,26 +93,26 @@
         ctx.scale(scale, scale);
         ctx.translate(-cell / 2, -cell / 2);
 
-        // Cell background & bezel
+        // Sunlit Ivory & Gold Wish Crystal palette
         var bgTop, bgBot, borderCol, label, badgeCol;
         if (tier === 'S') {
-          bgTop = '#4c3510';
-          bgBot = '#2b1d07';
-          borderCol = '#f2a93b';
+          bgTop = '#ffe9a8';
+          bgBot = '#e5a734';
+          borderCol = '#b87b16';
           label = '★';
-          badgeCol = '#ffd97d';
+          badgeCol = '#fffdf6';
         } else if (tier === 'A') {
-          bgTop = '#3c214f';
-          bgBot = '#21112e';
-          borderCol = '#c97df2';
+          bgTop = '#f3e8ff';
+          bgBot = '#cfa9f4';
+          borderCol = '#8a4ec7';
           label = '-1';
-          badgeCol = '#eab8ff';
+          badgeCol = '#5a248f';
         } else {
-          bgTop = '#16284c';
-          bgBot = '#0d1830';
-          borderCol = '#3d7ef2';
+          bgTop = '#e8f1fe';
+          bgBot = '#b1cff7';
+          borderCol = '#3d76cc';
           label = '-2';
-          badgeCol = '#90b8ff';
+          badgeCol = '#1f4987';
         }
 
         var grad = ctx.createLinearGradient(0, 0, 0, cell);
@@ -132,14 +129,14 @@
         ctx.strokeStyle = borderCol;
         ctx.stroke();
 
-        // Top subtle highlight
-        ctx.fillStyle = 'rgba(255,255,255,0.08)';
+        // Top sunlit porcelain highlight
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
         ctx.beginPath();
-        ctx.roundRect(1.5, 1.5, cell - 3, cell * 0.36, 3);
+        ctx.roundRect(1.5, 1.5, cell - 3, cell * 0.34, 3);
         ctx.fill();
 
         if (tier === 'S') {
-          drawStar(cell / 2, cell / 2 - 1, cell * 0.32, '#ffd97d', 'rgba(242,169,59,0.65)');
+          drawStar(cell / 2, cell / 2, cell * 0.33, '#fffdf6', 'rgba(184, 123, 22, 0.55)');
         } else {
           ctx.fillStyle = badgeCol;
           ctx.font = '800 11px "Outfit", system-ui, sans-serif';
