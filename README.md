@@ -2,7 +2,7 @@
 
 一款零依赖、纯浏览器本地运行的《原神》5.0+ 精确抽卡概率计算器（非蒙特卡洛抽样），基于**有限状态马尔可夫链**、**离散概率分布卷积**与**贝尔曼动态规划（MDP）**实现。
 
-- 在线访问（GitHub Pages）：`https://Yittchz.github.io/genshin-wish-calculator/`
+- 在线访问（GitHub Pages）：`https://ycxzxyf.github.io/genshin-wish-calculator/`
 - 支持直接打开 [index.html](index.html) 离线使用，或部署到任意静态托管服务（GitHub Pages / Cloudflare Pages / Netlify / Vercel）。
 
 ---
