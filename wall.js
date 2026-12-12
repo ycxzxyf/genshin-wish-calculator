@@ -64,95 +64,33 @@
       var sctx = off.getContext('2d');
       sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      var bgTop, bgMid, bgBot, borderCol, innerCol, label, badgeCol;
-      if (tier === 'S') {
-        bgTop = '#fff3c4';
-        bgMid = '#f3c14d';
-        bgBot = '#d48c1c';
-        borderCol = '#a66d11';
-        innerCol = 'rgba(255, 250, 232, 0.72)';
-        label = '★';
-        badgeCol = '#ffffff';
-      } else if (tier === 'A') {
-        bgTop = '#f9f0ff';
-        bgMid = '#dcbcf8';
-        bgBot = '#b380e6';
-        borderCol = '#7c42b8';
-        innerCol = 'rgba(255, 255, 255, 0.65)';
-        label = '-1';
-        badgeCol = '#4d1b7d';
-      } else {
-        bgTop = '#f0f7ff';
-        bgMid = '#c4ddfa';
-        bgBot = '#8bb8ee';
-        borderCol = '#356bbd';
-        innerCol = 'rgba(255, 255, 255, 0.65)';
-        label = '-2';
-        badgeCol = '#193f78';
-      }
-
-      var grad = sctx.createLinearGradient(0, 0, 0, cell);
-      grad.addColorStop(0, bgTop);
-      grad.addColorStop(0.55, bgMid);
-      grad.addColorStop(1, bgBot);
-      sctx.fillStyle = grad;
-
-      var rad = 5;
-      sctx.beginPath();
-      sctx.roundRect(0.5, 0.5, cell - 1, cell - 1, rad);
-      sctx.fill();
-
-      // Diagonal faceted crystal sheen
-      sctx.save();
-      sctx.beginPath();
-      sctx.roundRect(1.5, 1.5, cell - 3, cell - 3, rad - 1);
-      sctx.clip();
-      sctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-      sctx.beginPath();
-      sctx.moveTo(0, 0);
-      sctx.lineTo(cell * 0.75, 0);
-      sctx.lineTo(0, cell * 0.75);
-      sctx.closePath();
-      sctx.fill();
-      sctx.restore();
-
-      // Double jewel bezel
-      sctx.lineWidth = 1.25;
-      sctx.strokeStyle = borderCol;
-      sctx.beginPath();
-      sctx.roundRect(0.6, 0.6, cell - 1.2, cell - 1.2, rad);
-      sctx.stroke();
-
+      // Build one luminous gem per tier, then reuse it for all 100 cells.
+      var colors = {
+        S: ['#ffdb8a', '#fffbe1'],
+        A: ['#c199ff', '#f3deff'],
+        B: ['#73b9ff', '#d5efff']
+      }[tier];
+      var mid = cell / 2;
+      var radius = tier === 'S' ? 12 : tier === 'A' ? 10 : 8;
+      var glow = sctx.createRadialGradient(mid, mid, 0, mid, mid, mid);
+      glow.addColorStop(0, colors[0] + 'aa');
+      glow.addColorStop(1, colors[0] + '00');
+      sctx.fillStyle = glow;
+      sctx.fillRect(0, 0, cell, cell);
+      sctx.strokeStyle = colors[0] + '88';
       sctx.lineWidth = 0.8;
-      sctx.strokeStyle = innerCol;
       sctx.beginPath();
-      sctx.roundRect(2, 2, cell - 4, cell - 4, rad - 1.2);
+      sctx.arc(mid, mid, mid - 1.5, 0, Math.PI * 2);
       sctx.stroke();
-
       if (tier === 'S') {
-        // Subtle inner golden glow ring + corner dots + layered 4-point Wish star
-        sctx.strokeStyle = 'rgba(255, 248, 214, 0.55)';
-        sctx.lineWidth = 0.9;
-        sctx.beginPath();
-        sctx.arc(cell / 2, cell / 2, cell * 0.34, 0, Math.PI * 2);
-        sctx.stroke();
-
-        sctx.fillStyle = '#fff5cb';
-        [[4.2, 4.2], [cell - 4.2, 4.2], [4.2, cell - 4.2], [cell - 4.2, cell - 4.2]].forEach(function (pt) {
-          sctx.beginPath();
-          sctx.arc(pt[0], pt[1], 0.9, 0, Math.PI * 2);
-          sctx.fill();
-        });
-
-        drawStar(sctx, cell / 2, cell / 2, cell * 0.36, '#fff0b3');
-        drawStar(sctx, cell / 2, cell / 2, cell * 0.27, '#ffffff');
-      } else {
-        sctx.fillStyle = badgeCol;
-        sctx.font = '800 11px "Outfit", system-ui, sans-serif';
-        sctx.textAlign = 'center';
-        sctx.textBaseline = 'middle';
-        sctx.fillText(label, cell / 2, cell / 2 + 0.5);
+        sctx.save();
+        sctx.translate(mid, mid);
+        sctx.rotate(Math.PI / 4);
+        drawStar(sctx, 0, 0, 10, colors[0]);
+        sctx.restore();
       }
+      drawStar(sctx, mid, mid, radius, colors[0]);
+      drawStar(sctx, mid, mid, radius * .65, colors[1]);
 
       return off;
     }

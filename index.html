@@ -7,6 +7,8 @@
   <meta name="description" content="原神 5.0+ 精确祈愿概率计算器：支持捕获明光计数器模型、武器池 1 命定值与双 UP 动态规划最优策略、星辉回收、未来原石规划与概率分位速查表。" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="shortcut icon" type="image/svg+xml" href="./favicon.svg" />
+  <meta name="theme-color" content="#101c42" />
+  <link rel="preload" href="./assets/wish.webp" as="image" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -113,119 +115,156 @@
         <path d="M4 17L6 7L12 11.5L18 7L20 17H4Z" fill="#f0c35e" stroke="#9e6d17" stroke-width="1.1" stroke-linejoin="round" />
         <circle cx="12" cy="14" r="1.6" fill="#4da9f0" />
       </symbol>
+<!-- Navigation, section headings and celestial ornament -->
+      <symbol id="i-star" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M12 0C13.9 8.6 15.4 10.1 24 12c-8.6 1.9-10.1 3.4-12 12C10.1 15.4 8.6 13.9 0 12 8.6 10.1 10.1 8.6 12 0Z"/>
+      </symbol>
+      <symbol id="i-brand" viewBox="0 0 64 64">
+        <g fill="none" stroke="currentColor">
+          <circle cx="32" cy="32" r="22"/>
+          <path d="M32 4 60 32 32 60 4 32Z"/>
+          <path d="m12 12 20 11 20-11-11 20 11 20-20-11-20 11 11-20Z"/>
+        </g>
+        <path fill="currentColor" fill-rule="evenodd" d="m32 0 4 12-4 7-4-7ZM32 64l-4-12 4-7 4 7ZM0 32l12-4 7 4-7 4Zm64 0-12 4-7-4 7-4ZM32 11Q36 28 53 32 36 36 32 53 28 36 11 32 28 28 32 11Zm0 12-3 6-6 3 6 3 3 6 3-6 6-3-6-3Z"/>
+        <circle cx="32" cy="32" r="2" fill="white"/>
+      </symbol>
+      <symbol id="i-pouch" viewBox="0 0 32 32">
+        <path fill="currentColor" fill-rule="evenodd" d="M6 4q3-2 6 0 4-5 8 0 4-2 6 0l-6 6h-8ZM10 11h12v2H10zM11 14C6 16 2 23 5 27q3 4 11 2 8 2 11-2c3-4-1-11-6-13Zm5 1q1 5 6 6-5 1-6 6-1-5-6-6 5-1 6-6Z"/>
+        <path d="M20 11q9-5 9 1t-8-1q6 2 8 8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      </symbol>
+      <symbol id="i-character" viewBox="0 0 32 32">
+        <path fill="currentColor" d="M23 4 20 2l.4 2C16 1 9 4 8 10l-2 4 2.7-.6c-.2 3-.7 5-3.6 7 2.8 1 5 .7 6.9-1l-.5 2.1C6 23 4 24 3 28c3-.8 6-1 8 .2l5 2.2 3-3c1.5-1.8 4-2.8 7.6-2.9l-6-3.1-.8-2.2c2.2.3 3.3.2 3.5-1.2l.4-2.8 2-.9-2.2-3.4L26 12l-2-4 3 .6Z"/>
+        <path fill="currentColor" d="m5 2 1.3 3.3L10 7 6.3 8.2 5 12 3.7 8.2 0 7l3.7-1.7ZM28 16l1.1 2.9L32 20l-2.9 1.1L28 24l-1.1-2.9L24 20l2.9-1.1Z"/>
+      </symbol>
+      <symbol id="i-blade" viewBox="0 0 32 32">
+        <path fill="currentColor" fill-rule="evenodd" d="m29 1-2 8-13 13-4-4L23 4Zm-3 4L12 18l1 1Zm-15 15-4-5-4-1 2 4 4 3-6 5H1l1 4 4 1v-2l5-6 3 4 4 2-1-5-4-4Z"/>
+      </symbol>
+      <symbol id="i-swords" viewBox="0 0 32 32">
+        <use href="#i-blade" transform="translate(32 0) scale(-1 1)" width="32" height="32"/>
+        <use href="#i-blade" width="32" height="32"/>
+      </symbol>
+      <symbol id="i-strategy" viewBox="0 0 32 32">
+        <circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="m27 5-7 15-15 7 7-15Z M16 13l-3 3 3 3 3-3Z" fill="currentColor" fill-rule="evenodd"/>
+      </symbol>
+      <symbol id="i-chart" viewBox="0 0 32 32">
+        <path d="M4 27h24M5 21l8-9 5 4L28 6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="m13 7 1.5 3.5L18 12l-3.5 1.5L13 17l-1.5-3.5L8 12l3.5-1.5ZM23 5l7-1-1 7Z" fill="currentColor"/>
+      </symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.65"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M3 9h18M3 15h18"/></g>
+      </symbol>
+      <symbol id="i-fav" viewBox="0 0 24 24">
+        <path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 7L12 18l-6.2 3.2 1.2-7-5-4.9 6.9-1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-share" viewBox="0 0 24 24">
+        <path d="m6 12 12-7M6 12l12 7" fill="none" stroke="currentColor" stroke-width="2"/>
+        <g fill="currentColor"><circle cx="5.5" cy="12" r="3.5"/><circle cx="18" cy="5" r="3.5"/><circle cx="18" cy="19" r="3.5"/></g>
+      </symbol>
+      <symbol id="i-table" viewBox="0 0 24 24">
+        <g stroke="currentColor" fill="none" stroke-width="1.6"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M2 14h20M9 9v11"/></g>
+      </symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24">
+        <path d="m5 9 7 7 7-7" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-corner" viewBox="0 0 80 80">
+        <path fill="none" stroke="currentColor" stroke-width="1.1" d="M5 76V26L26 5H76M5 50l5-8V23L23 10h19l8-5M5 28 18 15l-7-7-3 3 7 7L28 5M5 21V5h16"/>
+        <path fill="currentColor" d="m5 60 2 5-2 9-2-9ZM60 5l5-2 9 2-9 2ZM18 12q1 5 6 6-5 1-6 6-1-5-6-6 5-1 6-6ZM4 26l4 4-4 4-3-4Zm22-22 4-3 4 3-4 4Z"/>
+      </symbol>
     </defs>
   </svg>
 
-  <canvas id="backdropCanvas" aria-hidden="true"></canvas>
-  <div class="sky-fx" aria-hidden="true">
-    <div class="sky-cloud-veil sky-cloud-veil-a"></div>
-    <div class="sky-cloud-veil sky-cloud-veil-b"></div>
-    <div class="sky-meteor"></div>
-  </div>
-
-  <div class="shell">
-    <!-- Top Header -->
-    <header class="topbar">
+  <div class="sky" aria-hidden="true"><div id="twinkles"></div></div>
+  <header class="topbar">
+    <div class="shell mast">
       <div class="brand-wrap">
-        <div class="brand-emblem" aria-hidden="true">
-          <svg width="28" height="28"><use href="#icon-wish-emblem" /></svg>
-        </div>
+        <svg class="brand-emblem" aria-hidden="true"><use href="#i-brand"/></svg>
         <div>
           <div class="brand-title-row">
             <h1 class="brand-title" id="uiTitle">原神祈愿概率计算器</h1>
-            <span class="version-pill" id="uiVersionBadge">5.0+ 模型</span>
+            <span class="version-pill" id="uiVersionBadge">5.0+</span>
           </div>
-          <div class="brand-sub" id="uiBackLabel">原神 5.0+ 精确马尔可夫链引擎</div>
+          <div class="brand-sub" id="uiBackLabel">GENSHIN WISH CALCULATOR</div>
         </div>
       </div>
-
-      <div class="topbar-right">
-        <!-- Live Genshin Wish Resource HUD Capsules -->
-        <div class="hud-currency-group" aria-label="资源概览">
-          <div class="hud-pill" title="等价原石（含规划）">
-            <svg class="gi-icon"><use href="#icon-primogem" /></svg>
-            <span class="hud-val" id="hudPrimosVal">16000</span>
-            <button type="button" class="hud-plus-btn" id="hudPlusBtn" title="规划未来原石" aria-label="规划未来原石">+</button>
-          </div>
-          <div class="hud-pill" title="纠缠之缘（含规划）">
-            <svg class="gi-icon"><use href="#icon-fate" /></svg>
-            <span class="hud-val" id="hudFatesVal">20</span>
-          </div>
+      <div class="hud-currency-group">
+        <div class="hud-pill" aria-labelledby="uiPrimosLabel">
+          <svg class="gi-icon" aria-hidden="true"><use href="#icon-primogem"/></svg><span class="hud-val" id="hudPrimosVal">16,000</span>
+          <button type="button" id="hudPlusBtn" aria-labelledby="uiPlanTitle">+</button>
         </div>
-
-        <div class="topbar-actions">
-          <button type="button" class="pill-btn accent-outline" id="langToggleBtn">English</button>
-          <button type="button" class="pill-btn" id="favOpenBtn">
-            <span aria-hidden="true">☆</span>
-            <span class="fav-label-text" id="uiFavBtnText">收藏</span>
-          </button>
-          <button type="button" class="pill-btn" id="shareOpenBtn">
-            <span aria-hidden="true">↗</span>
-            <span id="uiShareBtnText">分享</span>
-          </button>
+        <div class="hud-pill" aria-labelledby="uiFatesLabel">
+          <svg class="gi-icon" aria-hidden="true"><use href="#icon-fate"/></svg><span class="hud-val" id="hudFatesVal">20</span>
         </div>
       </div>
-    </header>
+      <div class="topbar-actions">
+        <button type="button" class="pill-btn" id="langToggleBtn"><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg><span id="langText">English</span></button>
+        <button type="button" class="pill-btn" id="favOpenBtn"><svg class="icon" aria-hidden="true"><use href="#i-fav"/></svg><span id="uiFavBtnText">收藏</span></button>
+        <button type="button" class="pill-btn active" id="shareOpenBtn"><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg><span id="uiShareBtnText">分享</span></button>
+      </div>
+    </div>
+    <div class="sky-rule"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg></div>
+  </header>
 
-    <div class="workspace">
-      <!-- Left Control Console -->
-      <form class="console" id="wishForm" onsubmit="return false;">
-        <!-- 01 Resources -->
-        <section class="card">
-          <div class="sec-head">
-            <h2 class="sec-title"><span class="sec-num">01</span><span id="uiSec01Title">我的资源</span></h2>
-          </div>
-
-          <div class="field-row">
-            <label class="field-label" for="primosInput" id="uiPrimosLabel">当前原石</label>
-            <div class="input-pill">
-              <input id="primosInput" type="number" min="0" max="10000000" step="160" value="16000" />
-              <svg class="gi-icon" aria-hidden="true"><use href="#icon-primogem" /></svg>
+  <div class="shell workspace">
+    <form class="console" id="wishForm" onsubmit="return false;">
+      <details class="card setup" open>
+        <summary class="sec-head">
+          <svg class="sec-icon" aria-hidden="true"><use href="#i-pouch"/></svg><span class="sec-title" id="uiSec01Title"></span>
+          <span class="trim"></span>
+          <svg class="chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+        </summary>
+        <div class="settings">
+          <div class="field-row resource">
+            <label class="field-label" for="primosInput"><svg class="gi-icon" aria-hidden="true"><use href="#icon-primogem"/></svg><span id="uiPrimosLabel"></span></label>
+            <div class="stepper">
+              <button type="button" class="step-btn" data-step-target="primosInput" data-step="-160">−</button>
+              <input id="primosInput" type="number" min="0" max="10000000" step="1" value="16000" inputmode="numeric"/>
+              <button type="button" class="step-btn" data-step-target="primosInput" data-step="160">+</button>
             </div>
           </div>
-
-          <div class="field-row">
-            <label class="field-label" for="fatesInput" id="uiFatesLabel">纠缠之缘</label>
-            <div class="input-pill">
-              <input id="fatesInput" type="number" min="0" max="100000" step="1" value="20" />
-              <svg class="gi-icon" aria-hidden="true"><use href="#icon-fate" /></svg>
+          <div class="field-row resource">
+            <label class="field-label" for="fatesInput"><svg class="gi-icon" aria-hidden="true"><use href="#icon-fate"/></svg><span id="uiFatesLabel"></span></label>
+            <div class="stepper">
+              <button type="button" class="step-btn" data-step-target="fatesInput" data-step="-1">−</button>
+              <input id="fatesInput" type="number" min="0" max="100000" step="1" value="20" inputmode="numeric"/>
+              <button type="button" class="step-btn" data-step-target="fatesInput" data-step="1">+</button>
             </div>
           </div>
-
-          <div class="field-row" style="margin-top: 10px;">
-            <span class="field-label" id="uiPlanLabel">算上之后能攒的</span>
-            <label class="switch">
-              <input type="checkbox" id="planOnInput" />
-              <span class="switch-track"></span>
-            </label>
-          </div>
-          <p class="hint-text">
-            <span id="uiPlanHint"></span>
-            <button type="button" class="link-btn" id="openPlanModalBtn">算一下 ›</button>
-          </p>
-
           <div class="field-row">
-            <span class="field-label inline-icon-label"><svg class="gi-icon-sm" aria-hidden="true"><use href="#icon-starglitter" /></svg><span id="uiRecycleLabel">星辉回收（四星已满命）</span></span>
-            <label class="switch">
-              <input type="checkbox" id="recycleInput" />
-              <span class="switch-track"></span>
-            </label>
+            <span class="field-label" id="uiPlanLabel"></span>
+            <button type="button" class="link-btn" id="openPlanModalBtn"></button>
+            <label class="switch"><input type="checkbox" id="planOnInput" aria-labelledby="uiPlanLabel"/><span class="switch-track"></span></label>
+          </div>
+          <p class="hint-text" id="uiPlanHint"></p>
+          <div class="field-row">
+            <span class="field-label" id="uiRecycleLabel"></span>
+            <label class="switch"><input type="checkbox" id="recycleInput" aria-labelledby="uiRecycleLabel"/><span class="switch-track"></span></label>
           </div>
           <p class="hint-text" id="uiRecycleHint"></p>
-
           <div class="summary-pill">
-            <div id="uiBudgetSummary">能抽 <strong>120</strong> 次 · 合计 <strong>19,200</strong> 等价原石</div>
-            <div id="uiBudgetLeftover" style="font-size:11.5px; color:var(--ink-3); margin-top:2px;"></div>
+            <div id="uiBudgetSummary"></div>
+            <div id="uiBudgetLeftover"></div>
           </div>
-        </section>
-
-        <!-- 02 Character Banner -->
-        <section class="card">
-          <div class="sec-head">
-            <h2 class="sec-title"><span class="sec-num">02</span><span id="uiSec02Title">角色活动祈愿</span></h2>
-            <span class="sec-meta" id="uiSec02Meta">0.6% · 90 抽硬保底 · 捕获明光</span>
+        </div>
+      </details>
+      <details class="card setup" open>
+        <summary class="sec-head">
+          <svg class="sec-icon" aria-hidden="true"><use href="#i-character"/></svg><span class="sec-title" id="uiSec02Title"></span>
+          <span class="trim"></span>
+          <span class="sec-meta" id="uiSec02Meta"></span><svg class="chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+        </summary>
+        <div class="settings">
+          <div class="field-row">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <label class="field-label" for="charTargetInput" id="uiCharTargetLabel">还想要几个 UP 角色</label>
+              <span class="tag-badge" id="uiCharConstTag">0命</span>
+            </div>
+            <div class="stepper">
+              <button type="button" class="step-btn" data-step-target="charTargetInput" data-step="-1" aria-label="减少角色目标">−</button>
+              <input id="charTargetInput" type="number" min="0" max="14" value="1" />
+              <button type="button" class="step-btn" data-step-target="charTargetInput" data-step="1" aria-label="增加角色目标">+</button>
+            </div>
           </div>
-
           <div class="field-row">
             <label class="field-label" for="charPityInput" id="uiCharPityLabel">已垫抽数</label>
             <div class="input-pill">
@@ -239,7 +278,7 @@
           <div class="field-row">
             <span class="field-label" id="uiCharGuaranteeLabel">大保底（下个 5★ 必为 UP 角色）</span>
             <label class="switch">
-              <input type="checkbox" id="charGuaranteeInput" />
+              <input type="checkbox" aria-labelledby="uiCharGuaranteeLabel" id="charGuaranteeInput" />
               <span class="switch-track"></span>
             </label>
           </div>
@@ -254,11 +293,14 @@
             <label class="seg-pill cr-pill"><input type="radio" name="crCounter" value="2" /><span>2</span></label>
             <label class="seg-pill cr-pill"><input type="radio" name="crCounter" value="3" /><span>3</span></label>
           </div>
-          <div class="cr-box" id="uiCrDescBox">
+
+          <details class="cr-help">
+            <summary><span id="uiCrGuide"></span><svg class="chevron" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+            <div class="cr-box" id="uiCrDescBox">
             <div style="font-size:12px; color:var(--ink-2);" id="uiCrDesc"></div>
           </div>
 
-          <!-- Capturing Radiance Streak-Inference Slot + Permanent Guide -->
+          <!-- Estimate from past pulls -->
           <div class="cr-helper-card">
             <div class="cr-helper-title" id="uiCrHelperTitle">不知道计数？按近期「小保底」战绩自动判断</div>
             <div class="cr-base-row">
@@ -290,58 +332,22 @@
             <div class="cr-rule-note" id="uiCrRuleNote"></div>
           </div>
 
-          <div class="field-row">
-            <div style="display:flex; align-items:center; gap:6px;">
-              <label class="field-label" for="charTargetInput" id="uiCharTargetLabel">还想要几个 UP 角色</label>
-              <span class="tag-badge" id="uiCharConstTag">0命</span>
-            </div>
-            <div class="stepper">
-              <button type="button" class="step-btn" data-step-target="charTargetInput" data-step="-1" aria-label="减少角色目标">−</button>
-              <input id="charTargetInput" type="number" min="0" max="14" value="1" />
-              <button type="button" class="step-btn" data-step-target="charTargetInput" data-step="1" aria-label="增加角色目标">+</button>
-            </div>
-          </div>
-        </section>
-
-        <!-- 03 Weapon Banner -->
-        <section class="card">
-          <div class="sec-head">
-            <h2 class="sec-title"><span class="sec-num">03</span><svg class="gi-icon-sm" aria-hidden="true"><use href="#icon-epitomized" /></svg><span id="uiSec03Title">武器活动祈愿</span></h2>
-            <span class="sec-meta" id="uiSec03Meta">0.7% · 80 抽硬保底 · 1 命定值</span>
-          </div>
-
+          </details>
+        </div>
+      </details>
+      <details class="card setup" open>
+        <summary class="sec-head">
+          <svg class="sec-icon" aria-hidden="true"><use href="#i-swords"/></svg><span class="sec-title" id="uiSec03Title"></span>
+          <span class="trim"></span>
+          <span class="sec-meta" id="uiSec03Meta"></span><svg class="chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+        </summary>
+        <div class="settings">
           <div style="margin-bottom:8px;">
             <div class="field-label" style="margin-bottom:6px;" id="uiWeaponModeLabel">抽取目标模式</div>
             <div class="seg-group">
               <label class="seg-pill"><input type="radio" name="weaponMode" value="single" checked /><span id="uiWepModeSingle">单定轨目标</span></label>
               <label class="seg-pill"><input type="radio" name="weaponMode" value="dual" /><span id="uiWepModeDual">双 UP 都要 (A+B)</span></label>
             </div>
-          </div>
-
-          <div class="field-row">
-            <label class="field-label" for="weaponPityInput" id="uiWepPityLabel">已垫抽数</label>
-            <div class="input-pill">
-              <input id="weaponPityInput" type="number" min="0" max="79" step="1" value="0" />
-              <span class="input-unit" id="uiWepPityUnit">抽</span>
-            </div>
-          </div>
-          <input class="pity-slider" id="weaponPityRange" type="range" min="0" max="79" step="1" value="0" aria-label="武器池已垫抽数" />
-          <p class="hint-text" id="uiWepRateInfo"></p>
-
-          <div class="field-row">
-            <span class="field-label" id="uiWepGuaranteeLabel">UP 大保底（下金必为当期双 UP 之一）</span>
-            <label class="switch">
-              <input type="checkbox" id="weaponGuaranteeInput" />
-              <span class="switch-track"></span>
-            </label>
-          </div>
-
-          <div class="field-row">
-            <span class="field-label" id="uiWepFateLabel">命定值 = 1（下金必为定轨武器）</span>
-            <label class="switch">
-              <input type="checkbox" id="weaponFateInput" />
-              <span class="switch-track"></span>
-            </label>
           </div>
 
           <!-- Single Mode Target -->
@@ -392,14 +398,40 @@
             </div>
             <div class="advice-box" id="uiDualAdviceBox"></div>
           </div>
-        </section>
+          <div class="field-row">
+            <label class="field-label" for="weaponPityInput" id="uiWepPityLabel">已垫抽数</label>
+            <div class="input-pill">
+              <input id="weaponPityInput" type="number" min="0" max="79" step="1" value="0" />
+              <span class="input-unit" id="uiWepPityUnit">抽</span>
+            </div>
+          </div>
+          <input class="pity-slider" id="weaponPityRange" type="range" min="0" max="79" step="1" value="0" aria-label="武器池已垫抽数" />
+          <p class="hint-text" id="uiWepRateInfo"></p>
 
-        <!-- 04 Strategy & Model -->
-        <section class="card">
-          <div class="sec-head">
-            <h2 class="sec-title"><span class="sec-num">04</span><span id="uiSec04Title">抽取策略</span></h2>
+          <div class="field-row">
+            <span class="field-label" id="uiWepGuaranteeLabel">UP 大保底（下金必为当期双 UP 之一）</span>
+            <label class="switch">
+              <input type="checkbox" aria-labelledby="uiWepGuaranteeLabel" id="weaponGuaranteeInput" />
+              <span class="switch-track"></span>
+            </label>
           </div>
 
+          <div class="field-row">
+            <span class="field-label" id="uiWepFateLabel">命定值 = 1（下金必为定轨武器）</span>
+            <label class="switch">
+              <input type="checkbox" aria-labelledby="uiWepFateLabel" id="weaponFateInput" />
+              <span class="switch-track"></span>
+            </label>
+          </div>
+        </div>
+      </details>
+      <details class="card setup" open>
+        <summary class="sec-head">
+          <svg class="sec-icon" aria-hidden="true"><use href="#i-strategy"/></svg><span class="sec-title" id="uiSec04Title"></span>
+          <span class="trim"></span>
+          <svg class="chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+        </summary>
+        <div class="settings">
           <div class="field-label" style="margin-bottom:6px;" id="uiOrderLabel">先抽哪个池</div>
           <div class="seg-group">
             <label class="seg-pill"><input type="radio" name="order" value="interleave" checked /><span id="uiOrderInterleave">先各抽一个</span></label>
@@ -418,23 +450,118 @@
           <div class="reset-wrap">
             <button type="button" class="reset-btn" id="resetAllBtn">全部重置</button>
           </div>
-        </section>
-      </form>
-
-      <!-- Hero Card -->
-      <section class="card hero-card" id="heroCardSection">
-        <div class="hero-grid">
-          <div>
-            <div class="hero-kicker" id="uiHeroTitle">全部目标抽齐的概率</div>
-            <div class="hero-pct-row">
-              <div class="hero-pct" id="uiHeroPct">0.0%</div>
-              <span class="delta-badge" id="uiDeltaBadge" style="display:none;"></span>
+        </div>
+      </details>
+    </form>
+    <section class="hero-card" id="heroCardSection" aria-labelledby="uiHeroTitle">
+      <div class="filigree" aria-hidden="true"><svg class="corner" aria-hidden="true"><use href="#i-corner"/></svg><svg class="corner" aria-hidden="true"><use href="#i-corner"/></svg><svg class="corner" aria-hidden="true"><use href="#i-corner"/></svg><svg class="corner" aria-hidden="true"><use href="#i-corner"/></svg></div>
+      <div class="hero-info">
+        <div class="hero-kicker"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg><h2 id="uiHeroTitle"></h2><span class="trim"></span></div>
+        <div class="hero-pct-row">
+          <div class="hero-pct" id="uiHeroPct">0.0%</div>
+          <span class="delta-badge" id="uiDeltaBadge" style="display:none;"></span>
+        </div>
+        <div class="hero-meta" id="uiHeroMeta">
+          <div><div id="budgetCaption"></div><b id="totalPulls"></b></div>
+          <div><div id="meanCaption"></div><b id="meanPulls"></b></div>
+          <div><div id="limitCaption"></div><b id="limitPulls"></b></div>
+        </div>
+        <div class="verdict-box"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg><span id="uiVerdictBox"></span></div>
+      </div>
+    </section>
+    <main class="rest-col" id="analysis">
+      <div class="kpi-grid">
+        <section class="kpi-card character">
+          <div class="seal"><svg class="icon" aria-hidden="true"><use href="#i-character"/></svg></div>
+          <div class="kpi-body">
+            <div class="kpi-heading">
+              <h3 class="kpi-label" id="uiKpiCharLabel"></h3>
+              <strong class="kpi-val" id="uiKpiCharVal"></strong>
             </div>
-            <div class="hero-meta" id="uiHeroMeta"></div>
-            <div class="verdict-box" id="uiVerdictBox"></div>
-            <div class="hint-text" id="uiRecycleResultLine" style="display:none;"></div>
+            <div class="kpi-bar"><div class="kpi-bar-fill" id="uiKpiCharBar"></div></div>
+            <div class="kpi-sub" id="uiKpiCharSub"></div>
+          </div>
+        </section>
+        <section class="kpi-card weapon">
+          <div class="seal"><svg class="icon" aria-hidden="true"><use href="#i-swords"/></svg></div>
+          <div class="kpi-body">
+            <div class="kpi-heading">
+              <h3 class="kpi-label" id="uiKpiWepLabel"></h3>
+              <strong class="kpi-val" id="uiKpiWepVal"></strong>
+            </div>
+            <div class="kpi-bar"><div class="kpi-bar-fill" id="uiKpiWepBar"></div></div>
+            <div class="kpi-sub" id="uiKpiWepSub"></div>
+          </div>
+        </section>
+      </div>
+      <div id="uiRecycleResultLine" style="display:none;"></div>
+        <!-- CDF Chart -->
+        <section class="card chart-card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg><span id="uiCdfTitle">累计抽齐概率</span></h3>
+              <p class="card-desc" id="uiCdfDesc"></p>
+            </div>
+            <button type="button" class="pill-btn" id="cdfTableToggleBtn" aria-controls="cdfDataTableWrap" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-table"/></svg><span id="tableBtnLabel">看数据表</span></button>
+          </div>
+          <div class="chart-key">
+            <span id="chartBudget"></span><span id="chartMean"></span>
+          </div>
+          <div class="cdf-wrap" id="cdfChartContainer">
+            <svg class="cdf-svg" role="img" aria-labelledby="uiCdfTitle uiCdfDesc chartBudget chartMean" id="cdfSvg" viewBox="0 0 720 240" preserveAspectRatio="none"></svg>
+            <div class="cdf-tooltip" id="cdfTooltip" style="display:none;"></div>
+          </div>
+          <div class="data-table-wrap" id="cdfDataTableWrap" style="display:none;">
+            <table class="clean-table">
+              <thead>
+                <tr>
+                  <th id="uiCdfColPulls">累计抽数</th>
+                  <th id="uiCdfColPrimos">等价原石</th>
+                  <th id="uiCdfColProb">抽齐概率</th>
+                </tr>
+              </thead>
+              <tbody id="cdfDataTableBody"></tbody>
+            </table>
+          </div>
+        </section>
 
-            <div class="legend-list">
+        <div class="order-note" id="uiKpiOrderNote"></div>
+        <!-- Milestones & Remaining Budget -->
+        <div class="mid-grid">
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title"><svg class="icon" aria-hidden="true"><use href="#i-strategy"/></svg><span id="uiMileTitle">要多少抽才够</span></h3>
+                <p class="card-desc" id="uiMileDesc"></p>
+              </div>
+            </div>
+            <div id="milestonesContainer"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title"><svg class="icon" aria-hidden="true"><use href="#i-pouch"/></svg><span id="uiRemTitle">抽齐后还剩多少</span></h3>
+                <p class="card-desc" id="uiRemDesc"></p>
+              </div>
+            </div>
+            <div id="remainingContainer"></div>
+          </section>
+        </div>
+
+        <section class="card wall">
+          <div class="card-head">
+            <h3 class="card-title"><svg class="icon" aria-hidden="true"><use href="#i-brand"/></svg><span id="uiWallTitle"></span></h3>
+            <div class="wall-btns">
+                <button type="button" class="pill-btn" id="wallSortBtn" style="padding:4px 10px; font-size:12px;">排整齐</button>
+                <button type="button" class="pill-btn" id="wallReplayBtn" style="padding:4px 10px; font-size:12px;">重播</button>
+              </div>
+
+          </div>
+          <div class="wall-content">
+            <div class="wall-canvas-wrap"><canvas id="wishWallCanvas" aria-labelledby="uiWallTitle uiWallNote" width="320" height="320"></canvas></div>
+            <div class="wall-details">
+              <div class="legend-list">
               <div class="legend-item">
                 <div class="legend-left">
                   <span class="tier-chip s">5★</span>
@@ -466,100 +593,17 @@
                 </div>
               </div>
             </div>
-          </div>
 
-          <div>
-            <div class="wall-head">
-              <span class="wall-title" id="uiWallTitle">同样的预算抽 100 遍</span>
-              <div class="wall-btns">
-                <button type="button" class="pill-btn" id="wallSortBtn" style="padding:4px 10px; font-size:12px;">排整齐</button>
-                <button type="button" class="pill-btn" id="wallReplayBtn" style="padding:4px 10px; font-size:12px;">重播</button>
-              </div>
+              <div class="wall-note" id="uiWallNote"></div>
             </div>
-            <div class="wall-canvas-wrap">
-              <canvas id="wishWallCanvas" width="320" height="320"></canvas>
-            </div>
-            <div class="wall-note" id="uiWallNote">一格星辉代表一遍模拟（共 100 遍），三色按精确概率四舍五入，精确值看左侧图例。</div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Right Analytical Dashboard -->
-      <main class="rest-col">
-        <!-- Per-Pool KPIs -->
-        <div>
-          <div class="kpi-grid">
-            <div class="kpi-card">
-              <div class="kpi-label" id="uiKpiCharLabel">角色池抽齐</div>
-              <div class="kpi-val" id="uiKpiCharVal">0.00%</div>
-              <div class="kpi-bar"><div class="kpi-bar-fill" id="uiKpiCharBar" style="width:0%"></div></div>
-              <div class="kpi-sub" id="uiKpiCharSub"></div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-label" id="uiKpiWepLabel">武器池抽齐</div>
-              <div class="kpi-val" id="uiKpiWepVal">0.00%</div>
-              <div class="kpi-bar"><div class="kpi-bar-fill" id="uiKpiWepBar" style="width:0%"></div></div>
-              <div class="kpi-sub" id="uiKpiWepSub"></div>
-            </div>
-          </div>
-          <div class="hint-text" id="uiKpiOrderNote" style="margin-top:6px;"></div>
-        </div>
-
-        <!-- CDF Chart -->
-        <section class="card">
-          <div class="card-head">
-            <div>
-              <h3 class="card-title" id="uiCdfTitle">累计抽齐概率</h3>
-              <p class="card-desc" id="uiCdfDesc"></p>
-            </div>
-            <button type="button" class="pill-btn" id="cdfTableToggleBtn">看数据表</button>
-          </div>
-          <div class="cdf-wrap" id="cdfChartContainer">
-            <svg class="cdf-svg" id="cdfSvg" viewBox="0 0 720 240" preserveAspectRatio="none"></svg>
-            <div class="cdf-tooltip" id="cdfTooltip" style="display:none;"></div>
-          </div>
-          <div class="data-table-wrap" id="cdfDataTableWrap" style="display:none;">
-            <table class="clean-table">
-              <thead>
-                <tr>
-                  <th id="uiCdfColPulls">累计抽数</th>
-                  <th id="uiCdfColPrimos">等价原石</th>
-                  <th id="uiCdfColProb">抽齐概率</th>
-                </tr>
-              </thead>
-              <tbody id="cdfDataTableBody"></tbody>
-            </table>
           </div>
         </section>
-
-        <!-- Milestones & Remaining Budget -->
-        <div class="mid-grid">
-          <section class="card">
-            <div class="card-head">
-              <div>
-                <h3 class="card-title" id="uiMileTitle">要多少抽才够</h3>
-                <p class="card-desc" id="uiMileDesc"></p>
-              </div>
-            </div>
-            <div id="milestonesContainer"></div>
-          </section>
-
-          <section class="card">
-            <div class="card-head">
-              <div>
-                <h3 class="card-title" id="uiRemTitle">抽齐后还剩多少</h3>
-                <p class="card-desc" id="uiRemDesc"></p>
-              </div>
-            </div>
-            <div id="remainingContainer"></div>
-          </section>
-        </div>
 
         <!-- 2D Outcome Matrix Heatmap -->
         <section class="card">
           <div class="card-head">
             <div>
-              <h3 class="card-title" id="uiHeatTitle">最终结果分布</h3>
+              <h3 class="card-title"><svg class="icon" aria-hidden="true"><use href="#i-table"/></svg><span id="uiHeatTitle">最终结果分布</span></h3>
               <p class="card-desc" id="uiHeatDesc"></p>
             </div>
           </div>
@@ -579,7 +623,7 @@
         <section class="card">
           <div class="card-head">
             <div>
-              <h3 class="card-title" id="uiRefTitle">原神 5.0+ 概率分位速查表</h3>
+              <h3 class="card-title"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg><span id="uiRefTitle">原神 5.0+ 概率分位速查表</span></h3>
               <p class="card-desc" id="uiRefDesc"></p>
             </div>
             <span class="tag-badge" id="uiRefApplyHint">点击任意数据行即可同步到计算器</span>
@@ -596,23 +640,20 @@
           <div class="advice-box" id="refFooterNote" style="margin-top:10px;"></div>
         </section>
 
-        <!-- Footer -->
-        <footer class="site-footer" id="uiFooter"></footer>
       </main>
-    </div>
+      <footer class="site-footer">
+        <details><summary><span id="aboutCaption"></span><svg class="chevron" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+          <div id="uiFooter"></div>
+        </details>
+        <button type="button" class="pill-btn" data-scroll="heroCardSection"><span id="backTop"></span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+      </footer>
   </div>
 
-  <!-- Sticky Mobile Bottom Minibar -->
   <div class="minibar is-hidden" id="mobileMinibar">
-    <span style="font-size:12px; color:var(--ink-2); font-weight:700;" id="uiMinibarLabel">抽齐概率</span>
-    <span class="minibar-pct" id="uiMinibarPct">0.0%</span>
-    <div class="minibar-bar">
-      <div class="minibar-seg s" id="minibarSegS" style="width:0%"></div>
-      <div class="minibar-seg a" id="minibarSegA" style="width:0%"></div>
-      <div class="minibar-seg b" id="minibarSegB" style="width:100%"></div>
-    </div>
+    <button type="button" data-scroll="heroCardSection"><span id="uiMinibarLabel"></span> <b id="uiMinibarPct" aria-live="polite" aria-atomic="true"></b></button>
+    <div class="minibar-bar"><div id="minibarSegS"></div><div id="minibarSegA"></div><div id="minibarSegB"></div></div>
+    <button type="button" id="jumpBtn" data-scroll="analysis"></button>
   </div>
-
   <!-- Bookmark Modal -->
   <dialog class="modal" id="favDialog">
     <div class="modal-head">

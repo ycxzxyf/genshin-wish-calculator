@@ -88,7 +88,7 @@
   }
 
   function buildShareUrl(st) {
-    var base = root.location.href.split('?')[0];
+    var base = root.location.href.split(/[?#]/)[0];
     var q = new URLSearchParams();
     q.set('p', st.primos);
     q.set('f', st.fates);
@@ -119,6 +119,7 @@
   var prevHeadlinePct = null;
   var shownPct = null;
   var tweenRaf = null;
+  var deltaTimer;
   var resetArmed = false;
   var resetTimer = null;
   var cdfTableOpen = false;
@@ -184,7 +185,7 @@
   }
 
   // Init sub-modules
-  root.GenshinBackdrop.init($('backdropCanvas'));
+  root.GenshinBackdrop.init($('twinkles'));
   var wall = root.GenshinWall.create($('wishWallCanvas'));
 
   var planCtrl = root.GenshinPlan.init($('planDialog'), function (summary) {
@@ -218,7 +219,7 @@
       var c = getCopy();
       var charDesc = state.charTarget > 0 ? c.constTag(state.charTarget) : '';
       var wepDesc = state.weaponMode === 'dual'
-        ? (state.weaponTargetA + '+' + state.weaponTargetB + ' 双UP')
+        ? (state.weaponTargetA + '+' + state.weaponTargetB + (state.lang === 'en' ? ' Dual UP' : ' 双UP'))
         : (state.weaponTarget > 0 ? c.refineTag(state.weaponTarget) : '');
       var targetLine = [charDesc, wepDesc].filter(Boolean).join(' + ') || c.verdictAllZero;
       return {
@@ -238,7 +239,19 @@
   function applyI18n() {
     var c = getCopy();
     document.documentElement.lang = state.lang === 'en' ? 'en' : 'zh-CN';
-    $('langToggleBtn').textContent = c.langBtn;
+    $('langText').textContent = c.langBtn;
+    document.title = c.title + ' · 5.0+';
+    $('uiCrGuide').textContent = c.crGuideToggle;
+    ['meanCaption', 'limitCaption', 'aboutCaption', 'backTop'].forEach(function (id) {
+      $(id).textContent = c[id];
+    });
+    $('jumpBtn').textContent = $('jumpBtn').dataset.scroll === 'analysis' ? c.jumpAnalysis : c.jumpConfig;
+    document.querySelectorAll('[data-step-target]').forEach(function (button) {
+      var input = $(button.dataset.stepTarget);
+      var plus = Number(button.dataset.step) > 0;
+      var verb = state.lang === 'en' ? (plus ? 'Add ' : 'Subtract ') : (plus ? '增加' : '减少');
+      button.setAttribute('aria-label', verb + input.labels[0].textContent.trim());
+    });
     $('uiTitle').textContent = c.title;
     $('uiVersionBadge').textContent = c.versionBadge;
     $('uiFavBtnText').textContent = c.favBtn;
@@ -298,7 +311,7 @@
     $('uiLegendA').textContent = c.legendA;
     $('uiLegendB').textContent = c.legendB;
     $('uiWallTitle').textContent = c.wallTitle;
-    $('wallSortBtn').textContent = c.wallSort;
+    $('wallSortBtn').textContent = wall.isSorted() ? c.unsort : c.wallSort;
     $('wallReplayBtn').textContent = c.wallReplay;
     $('uiWallNote').textContent = c.wallNote;
 
@@ -307,7 +320,7 @@
 
     $('uiCdfTitle').textContent = c.cdfTitle;
     $('uiCdfDesc').textContent = c.cdfDesc;
-    $('cdfTableToggleBtn').textContent = cdfTableOpen ? c.cdfToggleHide : c.cdfToggleShow;
+    $('tableBtnLabel').textContent = cdfTableOpen ? c.cdfToggleHide : c.cdfToggleShow;
     $('uiCdfColPulls').textContent = c.cdfColPulls;
     $('uiCdfColPrimos').textContent = c.cdfColPrimos;
     $('uiCdfColProb').textContent = c.cdfColProb;
@@ -340,7 +353,7 @@
     $('shareSaveBtn').textContent = c.shareSaveImg;
     $('shareCopyImgBtn').textContent = c.shareCopyImg;
     $('shareCopyLinkBtn').textContent = c.shareCopyLink;
-    $('uiShareHint').textContent = c.shareHint;
+    $('uiShareHint').textContent = root.location.protocol === 'file:' ? c.localHint : c.shareHint;
 
     $('uiPlanTitle').textContent = c.planTitle;
     $('uiPlanTargetLabel').textContent = c.planTargetLabel;
@@ -474,7 +487,6 @@
 
   function updateStaticHints(res) {
     var c = getCopy();
-    var primoIcon = '<svg class="gi-icon-sm" aria-hidden="true"><use href="#icon-primogem"/></svg>';
 
     // Sync topbar Genshin Resource HUD capsules
     if ($('hudPrimosVal')) {
@@ -483,6 +495,15 @@
     if ($('hudFatesVal')) {
       $('hudFatesVal').textContent = (state.fates + (state.planOn ? state.futureFates : 0)).toLocaleString();
     }
+
+    $('uiPlanHint').hidden = !state.planOn;
+    $('uiRecycleHint').hidden = !state.recycle;
+    $('uiRecycleLabel').title = c.recycleOffHint;
+    $('openPlanModalBtn').title = c.planOffHint;
+    ['charPityRange', 'weaponPityRange'].forEach(function (id) {
+      var el = $(id);
+      el.style.setProperty('--progress', (100 * el.value / el.max) + '%');
+    });
 
     // Plan hint
     if (state.planOn) {
@@ -508,9 +529,9 @@
       $('uiRecycleHint').textContent = c.recycleOffHint;
     }
 
-    $('uiBudgetSummary').innerHTML = '<span class="inline-icon-label">' + primoIcon + '<span>' + c.budgetSummary
+    $('uiBudgetSummary').innerHTML = c.budgetSummary
       .replace('{raw}', '<strong>' + res.budget.rawPulls + '</strong>')
-      .replace('{primos}', '<strong>' + res.budget.totalEquivPrimos.toLocaleString() + '</strong>') + '</span></span>';
+      .replace('{primos}', '<strong>' + res.budget.totalEquivPrimos.toLocaleString() + '</strong>');
     if (res.budget.leftoverPrimos > 0) {
       $('uiBudgetLeftover').textContent = c.budgetLeftover
         .replace('{rem}', res.budget.leftoverPrimos)
@@ -634,19 +655,21 @@
     if (prevPct !== null && Math.abs(targetPct - prevPct) >= 0.05) {
       var diff = targetPct - prevPct;
       deltaEl.style.display = 'inline-flex';
+      clearTimeout(deltaTimer);
+      deltaTimer = setTimeout(function () { deltaEl.style.display = 'none'; }, 2500);
       deltaEl.className = 'delta-badge ' + (diff > 0 ? 'up' : 'down');
       deltaEl.textContent = (diff > 0 ? '▲ +' : '▼ ') + diff.toFixed(1);
     } else if (isFirst) {
       deltaEl.style.display = 'none';
     }
 
-    if (shownPct === null || isFirst) {
+    if (tweenRaf) cancelAnimationFrame(tweenRaf);
+    if (shownPct === null || isFirst || root.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       shownPct = targetPct;
-      el.textContent = targetPct.toFixed(1) + '%';
+      el.innerHTML = targetPct.toFixed(1) + '<small>%</small>';
       return;
     }
 
-    if (tweenRaf) cancelAnimationFrame(tweenRaf);
     var start = shownPct;
     var t0 = performance.now();
     var dur = 260;
@@ -655,7 +678,7 @@
       var p = Math.min(1, (now - t0) / dur);
       var eased = 1 - Math.pow(1 - p, 3);
       shownPct = start + (targetPct - start) * eased;
-      el.textContent = shownPct.toFixed(1) + '%';
+      el.innerHTML = shownPct.toFixed(1) + '<small>%</small>';
       if (p < 1) tweenRaf = requestAnimationFrame(tick);
     }
     tweenRaf = requestAnimationFrame(tick);
@@ -667,15 +690,12 @@
     animateHeroPct(pct, isFirst, prevHeadlinePct);
     prevHeadlinePct = pct;
 
-    var recycleSub = res.budget.rebateRate > 0
-      ? c.heroRecycleSub.replace('{eff}', res.budget.effPullsExact.toFixed(1))
-      : '';
-    $('uiHeroMeta').textContent = c.heroBudgetFmt
-      .replace('{raw}', res.budget.rawPulls)
-      .replace('{recyclePart}', recycleSub)
-      .replace('{primos}', res.budget.totalEquivPrimos.toLocaleString())
-      .replace('{exp}', res.summary.expectedPulls.toFixed(1))
-      .replace('{worst}', res.summary.worstCase);
+    var cashback = res.budget.rebateRate > 0;
+    var unit = '<small> ' + c.unitPull + '</small>';
+    $('budgetCaption').textContent = cashback ? c.heroRecycleSub : c.heroBudgetFmt;
+    $('totalPulls').innerHTML = (cashback ? res.budget.effPullsExact.toFixed(1) : res.budget.rawPulls) + unit;
+    $('meanPulls').innerHTML = res.summary.expectedPulls.toFixed(1) + unit;
+    $('limitPulls').innerHTML = res.summary.worstCase + unit;
 
     var vBox = $('uiVerdictBox');
     var totalTargets = res.input.charTarget + res.input.weaponTargetTotal;
@@ -766,15 +786,18 @@
 
     var maxX = Math.max(1, res.summary.maxPulls);
     var cdf = res.totalCdf;
-    var W = 720, H = 240;
-    var padL = 46, padR = 16, padT = 22, padB = 34;
+    var W = Math.max(230, Math.round(svg.getBoundingClientRect().width));
+    var H = W < 480 ? 190 : 224;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    tooltip.style.display = 'none';
+    var padL = 39, padR = 18, padT = 12, padB = 29;
     var plotW = W - padL - padR;
     var plotH = H - padT - padB;
 
     function xPos(n) { return padL + (n / maxX) * plotW; }
     function yPos(p) { return padT + (1 - p) * plotH; }
 
-    var samples = 140;
+    var samples = Math.min(maxX, Math.ceil(plotW));
     var pts = [];
     for (var i = 0; i <= samples; i++) {
       var n = Math.round((i / samples) * maxX);
@@ -787,46 +810,46 @@
     }).join(' ');
     var areaD = lineD + ' L' + xPos(maxX).toFixed(1) + ' ' + yPos(0).toFixed(1) + ' L' + xPos(0).toFixed(1) + ' ' + yPos(0).toFixed(1) + ' Z';
 
-    // Grid lines (Light Celestia Ivory Palette)
-    var html = '';
-    html += '<defs><linearGradient id="cdfFillGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e6b856" stop-opacity="0.36"/><stop offset="100%" stop-color="#e6b856" stop-opacity="0.04"/></linearGradient></defs>';
-
+    var html = '<defs><linearGradient id="cdfFillGrad" x2="0" y2="1">' +
+      '<stop stop-color="#fed88f" stop-opacity=".39"/><stop offset="1" stop-color="#f4bd61" stop-opacity=".015"/></linearGradient></defs>';
     [0, 0.25, 0.5, 0.75, 1].forEach(function (tick) {
-      var yy = yPos(tick).toFixed(1);
-      html += '<line x1="' + padL + '" y1="' + yy + '" x2="' + (W - padR) + '" y2="' + yy + '" stroke="#dfd6c3" stroke-width="1" stroke-dasharray="' + (tick === 0 ? '' : '3 3') + '" />';
-      html += '<text x="' + (padL - 8) + '" y="' + (Number(yy) + 4) + '" fill="#6f788b" font-size="11" text-anchor="end">' + Math.round(tick * 100) + '%</text>';
+      var yy = yPos(tick);
+      html += '<line class="grid-line" x1="' + padL + '" y1="' + yy + '" x2="' + (W - padR) + '" y2="' + yy + '" stroke-dasharray="' + (tick ? '3 5' : 'none') + '"/>';
+      html += '<text x="' + (padL - 8) + '" y="' + (yy + 4) + '" text-anchor="end">' + Math.round(tick * 100) + '%</text>';
     });
 
-    // X-axis ticks
-    var xStep = maxX <= 120 ? 20 : (maxX <= 300 ? 50 : (maxX <= 700 ? 100 : 200));
+    var steps = [1, 5, 10, 20, 25, 40, 50, 75, 100, 150, 200, 250, 300, 400, 500, 750, 1000, 1500];
+    var xStep = steps.find(function (s) { return s * plotW / maxX >= (W < 520 ? 42 : 68); }) || maxX;
     for (var tx = 0; tx <= maxX; tx += xStep) {
-      var xx = xPos(tx).toFixed(1);
-      html += '<text x="' + xx + '" y="' + (H - 12) + '" fill="#6f788b" font-size="11" text-anchor="middle">' + tx + '</text>';
+      if (tx > 0 && xPos(maxX) - xPos(tx) < 34) break;
+      html += '<text x="' + xPos(tx) + '" y="' + (H - 7) + '" text-anchor="middle">' + tx + '</text>';
     }
-    html += '<text x="' + (padL + plotW / 2) + '" y="' + (H - 0) + '" fill="#6f788b" font-size="11" text-anchor="middle">' + c.cdfAxisX + '</text>';
+    html += '<text x="' + xPos(maxX) + '" y="' + (H - 7) + '" text-anchor="middle">' + maxX + '</text>';
+    html += '<path d="' + areaD + '" fill="url(#cdfFillGrad)"/>';
+    html += '<path class="cdf-line" d="' + lineD + '" fill="none" stroke="#ffda8e" stroke-width="2.6" stroke-linejoin="round"/>';
 
-    html += '<path d="' + areaD + '" fill="url(#cdfFillGrad)" />';
-    html += '<path d="' + lineD + '" fill="none" stroke="#c48922" stroke-width="2.5" />';
-
-    // Expected vertical marker
+    // The two captions stay separate even when both markers coincide.
     var expPulls = Math.min(maxX, res.summary.expectedPulls);
-    if (expPulls > 0) {
-      var ex = xPos(expPulls).toFixed(1);
-      html += '<line x1="' + ex + '" y1="' + padT + '" x2="' + ex + '" y2="' + yPos(0) + '" stroke="#8a4ec7" stroke-width="1.3" stroke-dasharray="4 4" />';
-      html += '<text x="' + ex + '" y="' + (padT - 6) + '" fill="#6f37a8" font-size="10.5" font-weight="700" text-anchor="middle">' + c.cdfExpTag.replace('{n}', expPulls.toFixed(0)) + '</text>';
-    }
-
-    // Budget vertical marker
     var budXVal = Math.min(maxX, res.budget.effPullsExact);
-    var bx = xPos(budXVal).toFixed(1);
-    var by = yPos(res.summary.allProb).toFixed(1);
-    html += '<line x1="' + bx + '" y1="' + padT + '" x2="' + bx + '" y2="' + yPos(0) + '" stroke="#2b4878" stroke-width="1.6" stroke-dasharray="4 3" />';
-    html += '<circle cx="' + bx + '" cy="' + by + '" r="5" fill="#e2a93b" stroke="#faf7f0" stroke-width="2" />';
-    html += '<text x="' + bx + '" y="' + (padT + 12) + '" fill="#2b4878" font-size="11" font-weight="800" text-anchor="middle">' + c.cdfBudgetTag.replace('{n}', Math.round(res.budget.effPullsExact)) + '</text>';
+    var bx = xPos(budXVal);
+    var by = yPos(res.summary.allProb);
+    $('chartBudget').textContent = c.cdfBudgetTag.replace('{n}', Math.round(res.budget.effPullsExact));
+    $('chartMean').textContent = c.cdfExpTag.replace('{n}', expPulls.toFixed(1));
+    function marker(x, color) {
+      return '<line x1="' + x + '" y1="' + padT + '" x2="' + x + '" y2="' + yPos(0) + '" stroke="' + color + '" stroke-width="1.4" stroke-dasharray="5 4"/>';
+    }
+    if (expPulls > 0) html += marker(xPos(expPulls), '#b9a0ff');
+    html += marker(bx, '#7cdbff');
+    html += '<g transform="translate(' + bx + ',' + by + ')">' +
+      '<circle r="10" fill="#fff6c1" opacity=".17"/><path class="point" d="M0-9 2.7-2.7 9 0 2.7 2.7 0 9-2.7 2.7-9 0-2.7-2.7Z" fill="#fff7d9" stroke="#ffcb63"/></g>';
+    var labelX = Math.max(padL + 31, Math.min(W - padR - 31, bx));
+    var labelY = by < padT + 45 ? by + 17 : by - 41;
+    html += '<g transform="translate(' + labelX + ',' + labelY + ')"><rect x="-31" width="62" height="24" rx="5" fill="#ffe1a0"/>' +
+      '<text class="budget-tag" y="16.5" text-anchor="middle">' + (res.summary.allProb * 100).toFixed(1) + '%</text></g>';
 
     // Interactive hover elements
-    html += '<line id="cdfHoverLine" x1="0" y1="' + padT + '" x2="0" y2="' + yPos(0) + '" stroke="#c48922" stroke-width="1" style="display:none;" />';
-    html += '<circle id="cdfHoverDot" cx="0" cy="0" r="4.5" fill="#c48922" stroke="#faf7f0" stroke-width="2" style="display:none;" />';
+    html += '<line id="cdfHoverLine" x1="0" y1="' + padT + '" x2="0" y2="' + yPos(0) + '" stroke="#ffdc98" stroke-width="1" style="display:none;" />';
+    html += '<circle id="cdfHoverDot" cx="0" cy="0" r="4.5" fill="#ffdc98" stroke="#faf7f0" stroke-width="2" style="display:none;" />';
     html += '<rect id="cdfHitRect" x="' + padL + '" y="' + padT + '" width="' + plotW + '" height="' + plotH + '" fill="transparent" style="cursor:crosshair;" />';
 
     svg.innerHTML = html;
@@ -852,22 +875,25 @@
       hDot.style.display = 'block';
 
       tooltip.style.display = 'block';
-      tooltip.style.left = ((sx / W) * 100) + '%';
-      tooltip.style.top = ((sy / H) * 100) + '%';
       tooltip.innerHTML = '<strong>' + (p * 100).toFixed(2) + '%</strong> · ' + n + (state.lang === 'en' ? ' pulls' : ' 抽') + ' · ' + (n * 160).toLocaleString() + (state.lang === 'en' ? ' Primos' : ' 原石');
+      var half = tooltip.offsetWidth / 2;
+      tooltip.style.left = Math.min(W - half, Math.max(half, sx)) + 'px';
+      tooltip.style.top = (sy < 65 ? sy + 60 : sy - 14) + 'px';
     }
 
     hitRect.addEventListener('mouseenter', function () { cachedRect = svg.getBoundingClientRect(); });
-    hitRect.addEventListener('touchstart', function () { cachedRect = svg.getBoundingClientRect(); }, { passive: true });
+    hitRect.addEventListener('touchstart', function (e) { cachedRect = svg.getBoundingClientRect(); handleMove(e.touches[0].clientX); }, { passive: true });
     hitRect.addEventListener('mousemove', function (e) { handleMove(e.clientX); });
     hitRect.addEventListener('touchmove', function (e) {
       if (e.touches && e.touches[0]) handleMove(e.touches[0].clientX);
     }, { passive: true });
-    hitRect.addEventListener('mouseleave', function () {
-      cachedRect = null;
-      hLine.style.display = 'none';
-      hDot.style.display = 'none';
-      tooltip.style.display = 'none';
+    ['mouseleave', 'touchend', 'touchcancel'].forEach(function (eventName) {
+      hitRect.addEventListener(eventName, function () {
+        cachedRect = null;
+        hLine.style.display = 'none';
+        hDot.style.display = 'none';
+        tooltip.style.display = 'none';
+      });
     });
 
     // Populate collapsible data table (deciles + budget point)
@@ -877,7 +903,7 @@
       var rp = rn < cdf.length ? cdf[rn] : 1;
       rows.push({ n: rn, p: rp, isBudget: false });
     }
-    var budInt = Math.min(maxX, Math.round(res.budget.effPullsExact));
+    var budInt = Math.round(res.budget.effPullsExact);
     rows.push({ n: budInt, p: res.summary.allProb, isBudget: true });
     rows.sort(function (a, b) { return a.n - b.n || (a.isBudget ? 1 : -1); });
 
@@ -1047,6 +1073,7 @@
         : '综合表采用捕获明光平稳分布（计数器 0/1/2/3 权重为 4/11, 4/11, 2/11, 1/11，单 UP 期望 90.61 抽）与武器池 1 命定值（单把期望 86.53 抽），与图 1 保守分位表逐格对齐。';
 
       container.querySelectorAll('tbody tr').forEach(function (tr) {
+        tr.tabIndex = 0;
         tr.addEventListener('click', function () {
           var r = rows[Number(tr.getAttribute('data-idx'))];
           applyPresetToForm(r.meta);
@@ -1082,6 +1109,7 @@
       note.textContent = c.crDesc[String(state.refCharCr)];
 
       container.querySelectorAll('tbody tr').forEach(function (tr) {
+        tr.tabIndex = 0;
         tr.addEventListener('click', function () {
           var r = allCharRows[Number(tr.getAttribute('data-idx'))];
           applyPresetToForm(Object.assign({}, r.meta, { weaponTarget: 0, weaponMode: 'single' }));
@@ -1120,6 +1148,7 @@
         : '双 UP 武器最优策略（b23.tv/xcibTwG）：当目标为双 UP 各 N 把（N+N）时，若定轨 A 后先歪出常驻武器，立即「取消并重新定轨 A」可大幅降低期望（1+1 省 4.16 抽，5+5 省 65.84 抽）！';
 
       container.querySelectorAll('tbody tr').forEach(function (tr) {
+        tr.tabIndex = 0;
         tr.addEventListener('click', function () {
           var kind = tr.getAttribute('data-wkind');
           var idx = Number(tr.getAttribute('data-idx'));
@@ -1146,7 +1175,7 @@
     saveState(state);
     syncFormFromState();
     recalculate(false);
-    root.scrollTo({ top: 0, behavior: 'smooth' });
+    root.scrollTo({ top: 0, behavior: reduced.matches ? 'instant' : 'smooth' });
   }
 
   function recalculate(isFirst) {
@@ -1179,7 +1208,11 @@
     scheduleRecalc();
   });
 
-  $('wishForm').addEventListener('change', function () {
+  $('wishForm').addEventListener('change', function (event) {
+    var input = event.target;
+    if (input.type === 'number') {
+      input.value = Math.min(Number(input.max), Math.max(Number(input.min), Math.floor(input.valueAsNumber || 0)));
+    }
     readStateFromForm();
     recalculate(false);
   });
@@ -1275,14 +1308,16 @@
   $('wallSortBtn').addEventListener('click', function () {
     var next = !wall.isSorted();
     wall.setSorted(next);
+    $('wallSortBtn').textContent = next ? getCopy().unsort : getCopy().wallSort;
     $('wallSortBtn').classList.toggle('active', next);
   });
   $('wallReplayBtn').addEventListener('click', function () { wall.replay(); });
 
   $('cdfTableToggleBtn').addEventListener('click', function () {
     cdfTableOpen = !cdfTableOpen;
+    $('cdfTableToggleBtn').setAttribute('aria-expanded', String(cdfTableOpen));
     $('cdfDataTableWrap').style.display = cdfTableOpen ? 'block' : 'none';
-    $('cdfTableToggleBtn').textContent = cdfTableOpen ? getCopy().cdfToggleHide : getCopy().cdfToggleShow;
+    $('tableBtnLabel').textContent = cdfTableOpen ? getCopy().cdfToggleHide : getCopy().cdfToggleShow;
   });
 
   document.querySelectorAll('[data-ref-tab]').forEach(function (btn) {
@@ -1321,16 +1356,53 @@
     recalculate(true);
   });
 
-  // Mobile sticky minibar visibility via IntersectionObserver
+  // Show a compact result when the headline scrolls away.
   if ('IntersectionObserver' in root) {
     var obs = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
-        $('mobileMinibar').classList.toggle('is-hidden', entry.isIntersecting);
+        $('mobileMinibar').classList.toggle('is-hidden', entry.isIntersecting || entry.boundingClientRect.top > 0);
       });
     }, { threshold: 0.15 });
     obs.observe($('uiHeroPct'));
   }
 
+  var reduced = root.matchMedia('(prefers-reduced-motion: reduce)');
+  document.querySelectorAll('[data-scroll]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var id = btn.dataset.scroll;
+      var top = id === 'heroCardSection' ? 0 : $(id).getBoundingClientRect().top + root.scrollY - 14;
+      root.scrollTo({ top: top, behavior: reduced.matches ? 'instant' : 'smooth' });
+    });
+  });
+
+  if ('IntersectionObserver' in root) {
+    var sections = new IntersectionObserver(function (entries) {
+      var overForm = !entries[0].isIntersecting;
+      $('jumpBtn').dataset.scroll = overForm ? 'analysis' : 'wishForm';
+      $('jumpBtn').textContent = overForm ? getCopy().jumpAnalysis : getCopy().jumpConfig;
+    });
+    sections.observe($('analysis'));
+  }
+  if ('ResizeObserver' in root) {
+    new ResizeObserver(function (entries) {
+      $('wishForm').style.setProperty('--settings-height', Math.ceil(entries[0].contentRect.height) + 'px');
+    }).observe($('wishForm'));
+    var chartWidth = 0;
+    new ResizeObserver(function (entries) {
+      var width = Math.round(entries[0].contentRect.width);
+      if (width !== chartWidth && lastResult) {
+        chartWidth = width;
+        renderCdfChart(lastResult);
+      }
+    }).observe($('cdfChartContainer'));
+  }
+  // Reference table rows are interactive with keyboard as well as touch.
+  $('refTableContainer').addEventListener('keydown', function (event) {
+    if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('tr[data-idx]')) {
+      event.preventDefault();
+      event.target.click();
+    }
+  });
   // Initial boot
   applyI18n();
   syncFormFromState();

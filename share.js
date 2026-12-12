@@ -30,244 +30,105 @@
       });
     }
 
-    // Share dialog with client-side Canvas PNG card generator (Genshin Sky & Ivory-Gold Wish Banner style)
+    // Share dialog with an offline Canvas PNG renderer.
     if (shareDialog) {
       var canvas = shareDialog.querySelector('#shareCardCanvas');
+      if (root.location.protocol === 'file:') {
+        shareDialog.querySelector('input[name="shareMode"][value="clean"]').checked = true;
+      }
       var shareClose = shareDialog.querySelector('#shareCloseBtn');
       var saveBtn = shareDialog.querySelector('#shareSaveBtn');
       var copyImgBtn = shareDialog.querySelector('#shareCopyImgBtn');
       var copyLinkBtn = shareDialog.querySelector('#shareCopyLinkBtn');
       var shareStatus = shareDialog.querySelector('#shareStatusMsg');
 
-      function drawCanvasPrimogem(ctx, cx, cy, size) {
-        var r = size * 0.5;
-        var inner = size * 0.16;
-        ctx.save();
-        ctx.translate(cx, cy);
-        var g = ctx.createLinearGradient(-r, -r, r, r);
-        g.addColorStop(0, '#9feaff');
-        g.addColorStop(0.55, '#4da9f0');
-        g.addColorStop(1, '#2c6bb0');
-        ctx.fillStyle = g;
-        ctx.strokeStyle = '#2c6bb0';
-        ctx.lineWidth = 0.8;
-        ctx.beginPath();
-        ctx.moveTo(0, -r);
-        ctx.lineTo(inner, -inner);
-        ctx.lineTo(r, 0);
-        ctx.lineTo(inner, inner);
-        ctx.lineTo(0, r);
-        ctx.lineTo(-inner, inner);
-        ctx.lineTo(-r, 0);
-        ctx.lineTo(-inner, -inner);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        // Top highlight facet
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-        ctx.beginPath();
-        ctx.moveTo(0, -r);
-        ctx.lineTo(inner, -inner);
-        ctx.lineTo(0, 0);
-        ctx.lineTo(-inner, -inner);
-        ctx.closePath();
-        ctx.fill();
-
-        // Warm core diamond
-        ctx.fillStyle = '#fff5fb';
-        ctx.beginPath();
-        ctx.moveTo(0, -r * 0.42);
-        ctx.lineTo(r * 0.16, -r * 0.16);
-        ctx.lineTo(r * 0.42, 0);
-        ctx.lineTo(r * 0.16, r * 0.16);
-        ctx.lineTo(0, r * 0.42);
-        ctx.lineTo(-r * 0.16, r * 0.16);
-        ctx.lineTo(-r * 0.42, 0);
-        ctx.lineTo(-r * 0.16, -r * 0.16);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      }
-
+      // A self-contained vector scene keeps PNG export available on file:// as well.
       function renderCard() {
         var snap = getSnapshot();
         var c = getCopy();
+        var en = c.langBtn === '中文';
         var includeLink = shareDialog.querySelector('input[name="shareMode"]:checked').value === 'link';
-
-        var W = 760;
-        var H = 446;
-        canvas.width = W;
-        canvas.height = H;
+        var W = 760, H = includeLink ? 452 : 406;
+        canvas.width = W * 2;
+        canvas.height = H * 2;
         var ctx = canvas.getContext('2d');
+        ctx.scale(2, 2);
+        var serif = 'Cambria, "Noto Serif SC", "Songti SC", serif';
+        var sans = '"Segoe UI", "Microsoft YaHei", sans-serif';
+        var gold = '#ffdc9b', pale = '#fff1d0', mist = '#c0d2f1';
 
-        // Outer Cerulean Sky Margin + Soft Cloud Wisps
-        var skyBg = ctx.createLinearGradient(0, 0, W, H);
-        skyBg.addColorStop(0, '#4f82c9');
-        skyBg.addColorStop(0.52, '#86b6e6');
-        skyBg.addColorStop(1, '#d3e7f8');
-        ctx.fillStyle = skyBg;
-        ctx.fillRect(0, 0, W, H);
-
-        var cloud1 = ctx.createRadialGradient(130, 80, 10, 130, 80, 220);
-        cloud1.addColorStop(0, 'rgba(255, 255, 255, 0.35)');
-        cloud1.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        ctx.fillStyle = cloud1;
-        ctx.fillRect(0, 0, W, H);
-
-        // Warm Ivory Parchment Banner Card
-        ctx.fillStyle = '#faf7f0';
-        ctx.beginPath();
-        ctx.roundRect(14, 14, W - 28, H - 28, 16);
-        ctx.fill();
-
-        // Subtle golden astrolabe arc watermark inside card
-        ctx.save();
-        ctx.beginPath();
-        ctx.roundRect(14, 14, W - 28, H - 28, 16);
-        ctx.clip();
-        ctx.strokeStyle = 'rgba(207, 169, 92, 0.16)';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.arc(W - 95, 70, 185, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([4, 6]);
-        ctx.beginPath();
-        ctx.arc(W - 95, 70, 220, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.restore();
-
-        // Double Antique-Gold Frame
-        ctx.strokeStyle = '#cfa95c';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.roundRect(14, 14, W - 28, H - 28, 16);
-        ctx.stroke();
-
-        ctx.strokeStyle = '#eadcc0';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.roundRect(21, 21, W - 42, H - 42, 11);
-        ctx.stroke();
-
-        // Corner 4-point gold stars
-        function drawCornerStar(cx, cy) {
-          ctx.fillStyle = '#d4a64a';
+        function label(str, x, y, font, color, align, width) {
+          ctx.font = font;
+          ctx.fillStyle = color;
+          ctx.textAlign = align || 'left';
+          ctx.fillText(str, x, y, width || 690);
+        }
+        function star(x, y, r, color) {
           ctx.beginPath();
           for (var i = 0; i < 8; i++) {
-            var r = i % 2 === 0 ? 5.5 : 1.8;
-            var ang = (i * Math.PI) / 4 - Math.PI / 2;
-            var px = cx + Math.cos(ang) * r;
-            var py = cy + Math.sin(ang) * r;
-            if (i === 0) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
+            var a = Math.PI * i / 4, length = i % 2 ? r * 0.32 : r;
+            ctx.lineTo(x + length * Math.cos(a), y + length * Math.sin(a));
           }
           ctx.closePath();
+          ctx.fillStyle = color;
           ctx.fill();
         }
-        drawCornerStar(34, 34);
-        drawCornerStar(W - 34, 34);
-
-        // Header
-        ctx.fillStyle = '#986919';
-        ctx.font = '800 21px "PingFang SC", system-ui, sans-serif';
-        ctx.fillText(c.title + ' · 5.0+', 48, 52);
-
-        ctx.fillStyle = '#555e70';
-        ctx.font = '600 13px "PingFang SC", system-ui, sans-serif';
-        ctx.fillText(snap.targetLine, 48, 78);
-
-        // Big Hero %
-        var pctStr = (snap.allProb * 100).toFixed(1) + '%';
-        var pctGrad = ctx.createLinearGradient(44, 120, 320, 210);
-        if (snap.allProb >= 0.9) {
-          pctGrad.addColorStop(0, '#cf54a9');
-          pctGrad.addColorStop(0.5, '#7d59df');
-          pctGrad.addColorStop(1, '#c98a1e');
-        } else {
-          pctGrad.addColorStop(0, '#d89b2b');
-          pctGrad.addColorStop(1, '#a66b10');
-        }
-        ctx.fillStyle = pctGrad;
-        ctx.font = '800 italic 86px "Outfit", "PingFang SC", system-ui, sans-serif';
-        ctx.fillText(pctStr, 44, 195);
-
-        // Faceted Primogem icon + Budget line
-        drawCanvasPrimogem(ctx, 54, 227, 18);
-        ctx.fillStyle = '#2f3542';
-        ctx.font = '700 15px "PingFang SC", system-ui, sans-serif';
-        ctx.fillText(snap.budgetLine, 70, 232);
-
-        // Right 3-tier Alabaster Box
-        ctx.fillStyle = '#efe9dc';
-        ctx.beginPath();
-        ctx.roundRect(410, 102, 310, 155, 12);
-        ctx.fill();
-        ctx.strokeStyle = '#d8c7a3';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        var tiers = [
-          { label: c.legendS, val: (snap.pS * 100).toFixed(2) + '%', col: '#c9851e', y: 142 },
-          { label: c.legendA, val: (snap.pA * 100).toFixed(2) + '%', col: '#8a4ec7', y: 187 },
-          { label: c.legendB, val: (snap.pB * 100).toFixed(2) + '%', col: '#3875d1', y: 232 }
-        ];
-        tiers.forEach(function (t) {
-          ctx.fillStyle = t.col;
+        function frame(x, y, w, h, fill, edge) {
           ctx.beginPath();
-          ctx.arc(434, t.y - 5, 6, 0, Math.PI * 2);
+          ctx.roundRect(x, y, w, h, 8);
+          ctx.fillStyle = fill;
           ctx.fill();
-          ctx.fillStyle = '#2f3542';
-          ctx.font = '700 15px "PingFang SC", system-ui, sans-serif';
-          ctx.fillText(t.label, 452, t.y);
-          ctx.fillStyle = '#2f3542';
-          ctx.font = '800 17px "Outfit", system-ui, sans-serif';
-          ctx.textAlign = 'right';
-          ctx.fillText(t.val, 698, t.y);
-          ctx.textAlign = 'left';
-        });
-
-        // Milestone chips row
-        var mx = 44;
-        var my = 282;
-        snap.milestones.slice(0, 4).forEach(function (m) {
-          ctx.fillStyle = m.met ? 'rgba(41, 135, 78, 0.12)' : '#ffffff';
-          ctx.beginPath();
-          ctx.roundRect(mx, my, 160, 68, 10);
-          ctx.fill();
-          ctx.strokeStyle = m.met ? '#29874e' : '#d8c7a3';
-          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = edge;
           ctx.stroke();
-
-          ctx.fillStyle = '#6f788b';
-          ctx.font = '700 12px "PingFang SC", system-ui, sans-serif';
-          ctx.fillText(Math.round(m.q * 100) + '% 分位线', mx + 14, my + 24);
-          ctx.fillStyle = '#2f3542';
-          ctx.font = '800 20px "Outfit", system-ui, sans-serif';
-          ctx.fillText(m.pulls + ' 抽', mx + 14, my + 52);
-          mx += 172;
+        }
+        var sky = ctx.createLinearGradient(0, 0, W, H);
+        sky.addColorStop(0, '#0a183e');
+        sky.addColorStop(.6, '#233d76');
+        sky.addColorStop(1, '#36255e');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+        for (var j = 1; j < 224; j++) {
+          star((j * 3797) % W, (j * j * 41) % H, j % 15 ? 1.25 : 3.7, '#f2f6ffaa');
+        }
+        ctx.strokeStyle = '#edd1912b';
+        [126,138,158,202].forEach(function (radius) {
+          ctx.beginPath();
+          ctx.arc(668, 56, radius, 0, Math.PI * 2);
+          ctx.stroke();
         });
-
-        // Footer
-        ctx.fillStyle = '#6f788b';
-        ctx.font = '600 12px "PingFang SC", system-ui, sans-serif';
-        ctx.fillText(
-          c.langBtn === '中文'
-            ? 'Capturing Radiance Conservative Model (BV13XBiYZErT) · 1 Fate Point & Bellman MDP'
-            : '捕获明光保守模型 (BV13XBiYZErT) · 武器池 1 命定值 & 动态规划',
-          44,
-          388
-        );
+        frame(10, 10, W - 20, H - 20, '#00000000', gold);
+        frame(15, 15, W - 30, H - 30, '#00000000', '#fbe5b360');
+        [16, W-16].forEach(function (x) { star(x,16,9,gold); star(x,H-16,9,gold); });
+        star(48, 48, 13, gold);
+        label(c.title, 71, 57, '700 24px ' + serif, pale);
+        label('GENSHIN   /   WISH   ·   5.0+', 714, 54, '600 14px ' + serif, gold, 'right');
+        label(c.heroTitle, 44, 109, '600 17px ' + sans, mist);
+        label((snap.allProb * 100).toFixed(1) + '%', 41, 193, '700 88px ' + serif, gold);
+        label(snap.targetLine, 45, 228, '600 18px ' + sans, pale, 'left', 325);
+        label(snap.budgetLine, 45, 256, '500 16px ' + sans, mist, 'left', 325);
+        frame(392, 87, 322, 174, '#0b183a99', '#a5bff066');
+        [[c.legendS, snap.pS, gold], [c.legendA, snap.pA, '#dab5ff'], [c.legendB, snap.pB, '#8dd7ff']].forEach(function (item, i) {
+          var y = 130 + i * 51;
+          star(422, y - 6, 9, item[2]);
+          label(item[0], 444, y, '600 16px ' + sans, '#eef3ff');
+          label((item[1] * 100).toFixed(2) + '%', 690, y, '700 23px ' + serif, item[2], 'right');
+        });
+        snap.milestones.forEach(function (m, i) {
+          var x = 44 + i * 136;
+          frame(x, 284, 126, 77, m.met ? '#235566' : '#10224db3', m.met ? '#7cdbbf' : '#bacdf066');
+          label(Math.round(m.q * 100) + (en ? '% chance' : '% 概率'), x + 63, 311, '500 14px ' + sans, mist, 'center');
+          label(m.pulls + (en ? ' pulls' : ' 抽'), x + 63, 342, '700 20px ' + sans, pale, 'center');
+        });
         if (includeLink) {
-          ctx.fillStyle = '#986919';
-          ctx.font = '600 11.5px "Outfit", system-ui, sans-serif';
-          var urlText = snap.shareUrl;
-          var maxW = W - 88;
-          while (urlText.length > 10 && ctx.measureText(urlText).width > maxW) {
-            urlText = urlText.slice(0, -4) + '...';
+          var url = snap.shareUrl;
+          ctx.font = '12px Consolas, monospace';
+          var count = Math.floor(662 / ctx.measureText('0').width);
+          for (var line = 0; line < 3 && url.length; line++) {
+            label(url.substring(0, count), 44, 386 + line * 17, '12px Consolas, monospace', mist);
+            url = url.slice(count);
           }
-          ctx.fillText(urlText, 44, 412);
+        } else {
+          star(W / 2, 381, 6, gold);
         }
       }
 
